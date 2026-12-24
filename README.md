@@ -54,6 +54,11 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] *Ubegrænsede* shows `∞`, and building no longer uses blocks.
 - [ ] *Ryd banen* asks first, then returns the placed blocks to the counter.
 
+**Builds and backup**
+- [ ] The picture button shows every build. Tapping one opens it, *Nyt* starts an empty one, and nothing is lost by switching.
+- [ ] In the parent menu, a build can be deleted after a confirmation, and its blocks return to the counter.
+- [ ] *Gem kopi* saves a file, and *Hent kopi* brings everything back from it, with an undo.
+
 **Saving**
 - [ ] Closing and reopening the game brings back the build, the block count, the chosen block type and the parent settings.
 

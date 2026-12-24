@@ -65,3 +65,11 @@ export const OverviewIcon = () => (
     <path d="m12 5 9.5 6.5L12 18l-9.5-6.5zM7.25 8.25l9.5 6.5M16.75 8.25l-9.5 6.5" />
   </svg>
 );
+
+/** A stack of pictures: the builds. */
+export const BuildsIcon = () => (
+  <svg {...props} className="size-7">
+    <rect x="3" y="7.5" width="14.5" height="13" rx="2.5" />
+    <path d="M7 4h11a3 3 0 0 1 3 3v9.5M3.5 17.5l4-4 3 3 2-2 4.5 4.5" />
+  </svg>
+);

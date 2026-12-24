@@ -1,19 +1,20 @@
-import { BLOCK_TYPES, type BlockMap, type BlockType, type GameSettings } from '../types';
-import { STARTING_BLOCKS, useGameStore } from './gameStore';
+import { BLOCK_TYPES, type BlockMap, type BlockType, type Build, type GameSettings } from '../types';
+import { currentBuilds, STARTING_BLOCKS, useGameStore } from './gameStore';
 import { fromKey, isInBounds, toKey } from './grid';
 import { parseSettings } from './settings';
 
 export const SAVE_KEY = 'learning-app:save';
-/** An unreadable save is moved here instead of being overwritten, so it can still be rescued. */
+/** Keeps the last save that was unreadable or from an older version, so it can still be rescued. */
 export const BACKUP_KEY = 'learning-app:save-backup';
 const SAVE_DELAY_MS = 300;
 
-export interface SaveStateV1 {
-  schemaVersion: 1;
-  blocks: BlockMap;
+/** Also the content of a backup file. Version 1 had a single `blocks` map instead of builds. */
+export interface SaveState {
+  schemaVersion: 2;
+  builds: Build[];
+  currentBuildId: number;
   inventory: number;
   selectedBlock: BlockType;
-  /** Missing in saves from before the parent settings existed. */
   settings: GameSettings;
 }
 
@@ -21,31 +22,71 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isBlockType = (value: unknown): value is BlockType => BLOCK_TYPES.includes(value as BlockType);
 
+function parseBlocks(value: Record<string, unknown>): BlockMap {
+  const blocks: BlockMap = {};
+  for (const [key, type] of Object.entries(value)) {
+    const cell = fromKey(key);
+    // The round trip rejects anything that is not exactly three whole numbers.
+    if (isBlockType(type) && isInBounds(cell) && /^\d+,\d+,\d+$/.test(key) && toKey(cell) === key) blocks[key] = type;
+  }
+  return blocks;
+}
+
+function parseBuilds(value: unknown[]): Build[] {
+  const builds: Build[] = [];
+  for (const item of value) {
+    if (!isRecord(item) || !isRecord(item.blocks)) continue;
+    const isUsable = Number.isSafeInteger(item.id) && (item.id as number) > 0 && builds.every(({ id }) => id !== item.id);
+    const id = isUsable ? (item.id as number) : Math.max(0, ...builds.map((build) => build.id)) + 1;
+    builds.push({ id, blocks: parseBlocks(item.blocks) });
+  }
+  return builds;
+}
+
 /** Returns null if the text is not a save this version understands. Skips single damaged entries. */
-export function parseSave(text: string): SaveStateV1 | null {
+export function parseSave(text: string): SaveState | null {
   let data: unknown;
   try {
     data = JSON.parse(text);
   } catch {
     return null;
   }
-  // Future schema versions are migrated here.
-  if (!isRecord(data) || data.schemaVersion !== 1 || !isRecord(data.blocks)) return null;
+  if (!isRecord(data)) return null;
 
-  const blocks: BlockMap = {};
-  for (const [key, type] of Object.entries(data.blocks)) {
-    const cell = fromKey(key);
-    // The round trip rejects anything that is not exactly three whole numbers.
-    if (isBlockType(type) && isInBounds(cell) && /^\d+,\d+,\d+$/.test(key) && toKey(cell) === key) blocks[key] = type;
-  }
-  const { inventory, selectedBlock } = data;
+  let builds: Build[];
+  if (data.schemaVersion === 1 && isRecord(data.blocks)) builds = [{ id: 1, blocks: parseBlocks(data.blocks) }];
+  else if (data.schemaVersion === 2 && Array.isArray(data.builds)) builds = parseBuilds(data.builds);
+  else return null;
+  if (builds.length === 0) builds = [{ id: 1, blocks: {} }];
+
+  const { inventory, selectedBlock, currentBuildId } = data;
   return {
-    schemaVersion: 1,
-    blocks,
+    schemaVersion: 2,
+    builds,
+    currentBuildId: (builds.find(({ id }) => id === currentBuildId) ?? builds[0]!).id,
     inventory: Number.isSafeInteger(inventory) && (inventory as number) >= 0 ? (inventory as number) : STARTING_BLOCKS,
     selectedBlock: isBlockType(selectedBlock) ? selectedBlock : 'grass',
     settings: parseSettings(data.settings),
   };
+}
+
+/** Replaces the whole game with a save. */
+export function applySave({ schemaVersion: _version, ...save }: SaveState) {
+  const { blocks } = save.builds.find(({ id }) => id === save.currentBuildId)!;
+  useGameStore.setState({ ...save, blocks });
+}
+
+export function serializeGame(): string {
+  const state = useGameStore.getState();
+  const save: SaveState = {
+    schemaVersion: 2,
+    builds: currentBuilds(state),
+    currentBuildId: state.currentBuildId,
+    inventory: state.inventory,
+    selectedBlock: state.selectedBlock,
+    settings: state.settings,
+  };
+  return JSON.stringify(save);
 }
 
 /** Restores the last session. Returns false if there was nothing usable to restore. */
@@ -54,12 +95,15 @@ export function loadGame(storage: Storage): boolean {
     const text = storage.getItem(SAVE_KEY);
     if (text === null) return false;
     const save = parseSave(text);
-    if (!save) {
-      storage.setItem(BACKUP_KEY, text);
-      return false;
+    if (!save || !text.includes('"schemaVersion":2')) {
+      try {
+        storage.setItem(BACKUP_KEY, text);
+      } catch {
+        // No room for a copy. Loading the save matters more.
+      }
     }
-    const { schemaVersion: _version, ...state } = save;
-    useGameStore.setState(state);
+    if (!save) return false;
+    applySave(save);
     return true;
   } catch {
     return false;
@@ -67,10 +111,8 @@ export function loadGame(storage: Storage): boolean {
 }
 
 export function saveGame(storage: Storage) {
-  const { blocks, inventory, selectedBlock, settings } = useGameStore.getState();
-  const save: SaveStateV1 = { schemaVersion: 1, blocks, inventory, selectedBlock, settings };
   try {
-    storage.setItem(SAVE_KEY, JSON.stringify(save));
+    storage.setItem(SAVE_KEY, serializeGame());
   } catch {
     // Storage is full or blocked. The game still works, it just cannot be saved.
   }
@@ -93,15 +135,9 @@ export function startPersistence() {
     timer = undefined;
     saveGame(storage);
   };
+  const saved = ['blocks', 'builds', 'currentBuildId', 'inventory', 'selectedBlock', 'settings'] as const;
   useGameStore.subscribe((now, before) => {
-    if (
-      now.blocks === before.blocks &&
-      now.inventory === before.inventory &&
-      now.selectedBlock === before.selectedBlock &&
-      now.settings === before.settings
-    ) {
-      return;
-    }
+    if (saved.every((key) => now[key] === before[key])) return;
     window.clearTimeout(timer);
     timer = window.setTimeout(flush, SAVE_DELAY_MS);
   });

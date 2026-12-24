@@ -3,7 +3,8 @@ import { useStrings } from '../i18n';
 import { useGameStore } from '../state/gameStore';
 import { useViewStore } from '../state/viewStore';
 import { Hotbar } from './Hotbar';
-import { BlockIcon, HomeIcon, PlusIcon } from './icons';
+import { BuildsPanel } from './BuildsPanel';
+import { BlockIcon, BuildsIcon, HomeIcon, PlusIcon } from './icons';
 import { LearningRound } from './LearningRound';
 import { ModeToggle } from './ModeToggle';
 import { ParentGate } from './ParentGate';
@@ -26,6 +27,8 @@ export function Hud() {
   const [isParentOpen, setIsParentOpen] = useState(false);
   const openParent = useCallback(() => setIsParentOpen(true), []);
   const closeParent = useCallback(() => setIsParentOpen(false), []);
+  const [isChoosing, setIsChoosing] = useState(false);
+  const closeBuilds = useCallback(() => setIsChoosing(false), []);
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -54,6 +57,14 @@ export function Hud() {
           <span aria-hidden>{isCreative ? '∞' : inventory}</span>
         </div>
         <div className="flex gap-2">
+          <button
+            type="button"
+            aria-label={strings.builds.button}
+            onClick={() => setIsChoosing(true)}
+            className="grid size-12 place-items-center rounded-full bg-white/90 text-green-700 shadow-md active:scale-95"
+          >
+            <BuildsIcon />
+          </button>
           <ParentGate onOpen={openParent} />
           <button
             type="button"
@@ -86,6 +97,7 @@ export function Hud() {
         <Hotbar />
       </div>
       {isLearning && <LearningRound onClose={closeLearning} />}
+      {isChoosing && <BuildsPanel onClose={closeBuilds} />}
       {isParentOpen && <ParentPanel onClose={closeParent} />}
     </div>
   );

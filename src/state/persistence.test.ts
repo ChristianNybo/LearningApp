@@ -37,7 +37,8 @@ test('a first visit starts fresh', () => {
   expect(useGameStore.getState().inventory).toBe(STARTING_BLOCKS);
 });
 
-test.each(['{broken', 'null', '[]', '{"schemaVersion":99,"blocks":{}}'])('keeps a copy of unreadable save %s', (text) => {
+test.each(['{broken', 'null', '[]', '{"schemaVersion":99,"blocks":{}}',
+  '{"schemaVersion":2}'])('keeps a copy of unreadable save %s', (text) => {
   const storage = fakeStorage({ [SAVE_KEY]: text });
   expect(loadGame(storage)).toBe(false);
   expect(storage.getItem(BACKUP_KEY)).toBe(text);
@@ -53,8 +54,9 @@ test('damaged entries are skipped and the rest is kept', () => {
     }),
   );
   expect(save).toEqual({
-    schemaVersion: 1,
-    blocks: { '1,0,1': 'wood' },
+    schemaVersion: 2,
+    builds: [{ id: 1, blocks: { '1,0,1': 'wood' } }],
+    currentBuildId: 1,
     inventory: STARTING_BLOCKS,
     selectedBlock: 'grass',
     settings: DEFAULT_SETTINGS,
@@ -67,6 +69,37 @@ test('damaged settings fall back one by one', () => {
     ...DEFAULT_SETTINGS,
     math: { maxNumber: 10, allowSubtraction: false },
   });
+});
+
+test('several builds are saved, including changes to the open one', () => {
+  const storage = fakeStorage();
+  const store = useGameStore.getState();
+  store.placeBlock({ x: 1, y: 0, z: 1 });
+  store.startNewBuild();
+  store.placeBlock({ x: 2, y: 0, z: 2 });
+  store.openBuild(1);
+  store.placeBlock({ x: 3, y: 0, z: 3 });
+  saveGame(storage);
+  reset();
+  expect(loadGame(storage)).toBe(true);
+  expect(Object.keys(useGameStore.getState().blocks)).toEqual(['1,0,1', '3,0,3']);
+  useGameStore.getState().openBuild(2);
+  expect(Object.keys(useGameStore.getState().blocks)).toEqual(['2,0,2']);
+});
+
+test('a save from before there were several builds becomes the first one, and a copy is kept', () => {
+  const text = '{"schemaVersion":1,"blocks":{"4,0,4":"brick"},"inventory":7,"selectedBlock":"brick"}';
+  const storage = fakeStorage({ [SAVE_KEY]: text });
+  expect(loadGame(storage)).toBe(true);
+  expect(useGameStore.getState()).toMatchObject({ blocks: { '4,0,4': 'brick' }, currentBuildId: 1, inventory: 7 });
+  expect(storage.getItem(BACKUP_KEY)).toBe(text);
+});
+
+test('builds with damaged numbers still get unique ones', () => {
+  const builds = [{ id: 2, blocks: {} }, { id: 2, blocks: { '1,0,1': 'wood' } }, { id: 'x', blocks: {} }, 'junk'];
+  const save = parseSave(JSON.stringify({ schemaVersion: 2, builds, currentBuildId: 50 }));
+  expect(save?.builds.map(({ id }) => id)).toEqual([2, 3, 4]);
+  expect(save?.currentBuildId).toBe(2);
 });
 
 test('blocked storage does not break the game', () => {

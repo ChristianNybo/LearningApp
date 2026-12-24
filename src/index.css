@@ -84,7 +84,7 @@ body {
 }
 
 /* Sized to the visible screen, clear of the notch, browser bars and home bar. */
-.parent-panel {
+.panel {
   top: calc(env(safe-area-inset-top) + 1.5rem);
   bottom: auto;
   max-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 3rem);
@@ -93,11 +93,11 @@ body {
   overflow: hidden;
 }
 
-.parent-panel[open] {
+.panel[open] {
   gap: 0.75rem;
 }
 
-.parent-settings {
+.panel-content {
   display: flex;
   flex: 0 1 auto;
   flex-direction: column;

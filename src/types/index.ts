@@ -14,6 +14,13 @@ export interface Coordinates {
 /** Placed blocks keyed by "x,y,z". */
 export type BlockMap = Record<string, BlockType>;
 
+/** One of the child's worlds. */
+export interface Build {
+  /** Also the number shown on its picture. */
+  id: number;
+  blocks: BlockMap;
+}
+
 export type SpellingMode = 'missing-letter' | 'full-word' | 'mixed';
 
 export interface LearningSettings {

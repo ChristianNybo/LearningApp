@@ -27,6 +27,16 @@ export const daDK = {
     door: 'Dør',
   },
 
+  // Builds
+  builds: {
+    button: 'Mine byggerier',
+    title: 'Mine byggerier',
+    spoken: 'Vælg et byggeri, eller lav et nyt.',
+    new: 'Lav et nyt byggeri',
+    newShort: 'Nyt',
+    open: (id: number) => `Åbn byggeri ${id}`,
+  },
+
   // Learning rounds
   close: 'Tilbage til at bygge',
   listen: 'Hør igen',
@@ -73,6 +83,24 @@ export const daDK = {
       `Vil du fjerne ${count === 1 ? 'den ene klods' : `alle ${count} klodser`} fra banen? Det kan ikke fortrydes.`,
     keep: 'Nej, behold',
     confirmClear: 'Ja, ryd banen',
+    deleteBuild: 'Slet et byggeri',
+    deleteNumber: (id: number) => `Slet byggeri ${id}`,
+    deleteQuestion: (id: number) =>
+      `Vil du slette byggeri ${id}? Klodserne kommer tilbage i puljen, men byggeriet kan ikke genskabes.`,
+    confirmDelete: 'Ja, slet',
+    backup: 'Sikkerhedskopi',
+    backupHelp: 'Gemmer alle byggerier, klodser og indstillinger i en fil, som du kan lægge i Filer eller sende til dig selv.',
+    makeBackup: 'Gem kopi',
+    restoreBackup: 'Hent kopi',
+    backupMade: 'Kontrollér, at filen ligger der, hvor du gemte den.',
+    backupUnreadable: 'Filen er ikke en sikkerhedskopi fra spillet. Intet er ændret.',
+    backupRestored: 'Kopien er hentet.',
+    restoreQuestion: (builds: number, blocks: number) =>
+      `Kopien har ${builds} ${builds === 1 ? 'byggeri' : 'byggerier'} med i alt ${blocks} klodser. Den erstatter alt, hvad der er i spillet nu.`,
+    cancel: 'Annuller',
+    confirmRestore: 'Ja, hent kopien',
+    undoRestore: 'Fortryd, og gå tilbage',
+    restoreUndone: 'Spillet er, som det var før.',
   },
 
   /**

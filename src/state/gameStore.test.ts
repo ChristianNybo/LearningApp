@@ -58,3 +58,42 @@ test('clearing the world returns every block to the pool', () => {
   expect(store().blocks).toEqual({});
   expect(store().inventory).toBe(STARTING_BLOCKS);
 });
+
+test('builds keep their own blocks and share the pool', () => {
+  store().placeBlock({ x: 0, y: 0, z: 0 });
+  store().startNewBuild();
+  expect(store().blocks).toEqual({});
+  expect(store().currentBuildId).toBe(2);
+  store().placeBlock({ x: 5, y: 0, z: 5 });
+  store().placeBlock({ x: 6, y: 0, z: 5 });
+  store().openBuild(1);
+  expect(store().blocks).toEqual({ '0,0,0': 'grass' });
+  store().openBuild(2);
+  expect(Object.keys(store().blocks)).toHaveLength(2);
+  // Opening and closing builds never creates or loses blocks.
+  expect(store().inventory).toBe(STARTING_BLOCKS - 3);
+});
+
+test('starting a new build reuses an empty one', () => {
+  store().startNewBuild();
+  expect(store().builds).toHaveLength(1);
+  store().placeBlock({ x: 0, y: 0, z: 0 });
+  store().startNewBuild();
+  store().openBuild(1);
+  store().startNewBuild();
+  expect(store().builds).toHaveLength(2);
+  expect(store().currentBuildId).toBe(2);
+});
+
+test('deleting a build returns its blocks and leaves a build open', () => {
+  store().placeBlock({ x: 0, y: 0, z: 0 });
+  store().startNewBuild();
+  store().placeBlock({ x: 1, y: 0, z: 0 });
+  store().deleteBuild(2);
+  expect(store().blocks).toEqual({ '0,0,0': 'grass' });
+  expect(store().inventory).toBe(STARTING_BLOCKS - 1);
+  store().deleteBuild(1);
+  expect(store().blocks).toEqual({});
+  expect(store().builds).toHaveLength(1);
+  expect(store().inventory).toBe(STARTING_BLOCKS);
+});
