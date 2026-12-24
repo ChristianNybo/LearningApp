@@ -8,6 +8,33 @@ An interactive, kid-friendly 3D web application for 5-to-6-year-old children (Pr
 
 **Platform priority:** Designed **phone-first** (portrait and landscape mobile web, thumb-friendly touch ergonomics), scaling cleanly to **PC/desktop** (mouse + wide viewports) afterward.
 
+## Getting Started
+
+**Status:** Milestone 1 (core sandbox) is built. Requires Node.js 22 or newer.
+
+```bash
+npm install
+npm run dev        # play on this computer
+npm run dev:phone  # also reachable from a phone on the same Wi-Fi: open the "Network" address it prints
+npm test           # unit tests
+npm run build      # type-check and production build
+```
+
+### Milestone 1 manual test checklist
+
+**Phone (portrait, then landscape)**
+- [ ] The whole grid is visible at start, and no buttons are cut off by the notch, address bar or home bar.
+- [ ] One tap places one block. Tapping the top or side of a block builds onto it.
+- [ ] Dragging rotates and pinching zooms, without ever adding or removing blocks.
+- [ ] *Fjern* removes the tapped block and gives it back to the counter. *Byg* builds again.
+- [ ] The counter stops at `0` and wiggles gently on further taps.
+- [ ] The house button brings the whole grid back into view.
+- [ ] Turning the phone keeps the build and reframes the view.
+
+**PC (mouse)**
+- [ ] A see-through ghost block shows where the next block lands, or which one will be removed.
+- [ ] Click places, drag rotates and the scroll wheel zooms.
+
 ## Vision & Design Principles
 
 * **Target audience:** Ages 5–6 (emerging readers, initially playing on a parent's phone, with PC support later).

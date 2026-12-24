@@ -1,0 +1,58 @@
+import { useLayoutEffect, useRef } from 'react';
+import { useStrings } from '../i18n';
+import { useGameStore } from '../state/gameStore';
+import { useViewStore } from '../state/viewStore';
+import { Hotbar } from './Hotbar';
+import { BlockIcon, HomeIcon } from './icons';
+import { ModeToggle } from './ModeToggle';
+
+export function Hud() {
+  const strings = useStrings();
+  const inventory = useGameStore((state) => state.inventory);
+  const nudges = useGameStore((state) => state.emptyPoolNudges);
+  const requestHome = useViewStore((state) => state.requestHome);
+  const setHudInsets = useViewStore((state) => state.setHudInsets);
+  const top = useRef<HTMLDivElement>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+
+  // Tell the camera how much of the screen the bars cover.
+  useLayoutEffect(() => {
+    const measure = () => setHudInsets(top.current!.offsetHeight, bottom.current!.offsetHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(top.current!);
+    observer.observe(bottom.current!);
+    return () => observer.disconnect();
+  }, [setHudInsets]);
+
+  return (
+    <div className="hud">
+      <div ref={top} className="hud-top flex items-center justify-between">
+        <div
+          key={nudges}
+          role="status"
+          aria-label={strings.blocksLeft(inventory)}
+          className={`flex h-12 items-center gap-2 rounded-full bg-white/90 px-4 text-2xl font-extrabold text-amber-700 tabular-nums shadow-md ${nudges > 0 ? 'nudge' : ''}`}
+        >
+          <BlockIcon />
+          <span aria-hidden>{inventory}</span>
+        </div>
+        <button
+          type="button"
+          aria-label={strings.home}
+          onClick={requestHome}
+          className="grid size-12 place-items-center rounded-full bg-white/90 text-sky-700 shadow-md active:scale-95"
+        >
+          <HomeIcon />
+        </button>
+      </div>
+      <div
+        ref={bottom}
+        className="hud-bottom flex flex-col items-center justify-center gap-2 landscape:flex-row landscape:gap-4"
+      >
+        <ModeToggle />
+        <Hotbar />
+      </div>
+    </div>
+  );
+}

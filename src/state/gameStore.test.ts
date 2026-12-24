@@ -1,0 +1,43 @@
+import { beforeEach, expect, test } from 'vitest';
+import { STARTING_BLOCKS, useGameStore } from './gameStore';
+import { MAX_HEIGHT } from './grid';
+
+const store = () => useGameStore.getState();
+beforeEach(() => useGameStore.setState(useGameStore.getInitialState(), true));
+
+test('placing spends one block and breaking refunds it, whatever the type', () => {
+  store().selectBlock('brick');
+  expect(store().placeBlock({ x: 1, y: 0, z: 1 })).toBe(true);
+  expect(store().blocks).toEqual({ '1,0,1': 'brick' });
+  expect(store().inventory).toBe(STARTING_BLOCKS - 1);
+  expect(store().breakBlock({ x: 1, y: 0, z: 1 })).toBe(true);
+  expect(store().blocks).toEqual({});
+  expect(store().inventory).toBe(STARTING_BLOCKS);
+});
+
+test('occupied and out-of-bounds cells cost nothing', () => {
+  store().placeBlock({ x: 0, y: 0, z: 0 });
+  expect(store().placeBlock({ x: 0, y: 0, z: 0 })).toBe(false);
+  expect(store().placeBlock({ x: -1, y: 0, z: 0 })).toBe(false);
+  expect(store().placeBlock({ x: 0, y: MAX_HEIGHT, z: 0 })).toBe(false);
+  expect(store().inventory).toBe(STARTING_BLOCKS - 1);
+});
+
+test('breaking an empty cell refunds nothing', () => {
+  expect(store().breakBlock({ x: 3, y: 0, z: 3 })).toBe(false);
+  expect(store().inventory).toBe(STARTING_BLOCKS);
+});
+
+test('building stops at zero and nudges the counter', () => {
+  for (let i = 0; i < STARTING_BLOCKS; i++) store().placeBlock({ x: i % 16, y: 0, z: Math.floor(i / 16) });
+  expect(store().inventory).toBe(0);
+  expect(store().placeBlock({ x: 9, y: 0, z: 9 })).toBe(false);
+  expect(store().inventory).toBe(0);
+  expect(store().emptyPoolNudges).toBe(1);
+});
+
+test('choosing a block leaves break mode', () => {
+  store().setMode('break');
+  store().selectBlock('door');
+  expect(store().mode).toBe('build');
+});

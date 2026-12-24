@@ -1,0 +1,131 @@
+import { useFrame, useThree } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import { Raycaster, Vector2, type Mesh, type MeshBasicMaterial } from 'three';
+import { useGameStore } from '../state/gameStore';
+import type { Coordinates, InteractionMode } from '../types';
+import { pickVoxel } from './pickVoxel';
+import { createTapTracker } from './tapTracker';
+
+const PULSE_MS = 320;
+const COLORS: Record<InteractionMode, string> = { build: '#ffffff', break: '#ff9f43' };
+
+const raycaster = new Raycaster();
+const pointer = new Vector2();
+
+function showAt(mesh: Mesh, { x, y, z }: Coordinates, mode: InteractionMode, scale: number, opacity: number) {
+  mesh.visible = true;
+  mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+  mesh.scale.setScalar(scale);
+  const material = mesh.material as MeshBasicMaterial;
+  material.color.set(COLORS[mode]);
+  material.opacity = opacity;
+}
+
+/** Turns taps into placed or removed blocks, and shows the hover ghost and tap pulse. */
+export function Interaction() {
+  const camera = useThree((state) => state.camera);
+  const canvas = useThree((state) => state.gl.domElement);
+  const invalidate = useThree((state) => state.invalidate);
+  const ghost = useRef<Mesh>(null);
+  const pulse = useRef<Mesh>(null);
+  /** Last mouse position. Stays null for touch, which has no hover. */
+  const hover = useRef<{ x: number; y: number } | null>(null);
+  const activePulse = useRef<{ at: Coordinates; mode: InteractionMode; start: number } | null>(null);
+
+  const targetAt = useRef((clientX: number, clientY: number): Coordinates | null => {
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1,
+    );
+    camera.updateMatrixWorld();
+    raycaster.setFromCamera(pointer, camera);
+    const { blocks, mode } = useGameStore.getState();
+    const pick = pickVoxel(raycaster.ray.origin, raycaster.ray.direction, blocks);
+    return (mode === 'build' ? pick?.place : pick?.block) ?? null;
+  }).current;
+
+  useEffect(() => {
+    const taps = createTapTracker();
+
+    const onDown = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (event.pointerType !== 'mouse') hover.current = null;
+      taps.down(event.pointerId, event.clientX, event.clientY);
+    };
+
+    const onMove = (event: PointerEvent) => {
+      taps.move(event.pointerId, event.clientX, event.clientY);
+      if (event.pointerType !== 'mouse') return;
+      const isHovering = event.target === canvas && !taps.isDragging() && (event.buttons & ~1) === 0;
+      const next = isHovering ? { x: event.clientX, y: event.clientY } : null;
+      if (next || hover.current) invalidate();
+      hover.current = next;
+    };
+
+    const onUp = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      if (!taps.up(event.pointerId, event.clientX, event.clientY)) return;
+      const at = targetAt(event.clientX, event.clientY);
+      if (!at) return;
+      const { mode, placeBlock, breakBlock } = useGameStore.getState();
+      const changed = mode === 'build' ? placeBlock(at) : breakBlock(at);
+      if (changed) {
+        activePulse.current = { at, mode, start: performance.now() };
+        invalidate();
+      }
+    };
+
+    const onCancel = (event: PointerEvent) => taps.cancel(event.pointerId);
+    const onBlur = () => taps.reset();
+    const onLeave = () => {
+      hover.current = null;
+      invalidate();
+    };
+
+    canvas.addEventListener('pointerdown', onDown);
+    canvas.addEventListener('pointerleave', onLeave);
+    // Releases can happen outside the canvas, for example over the HUD.
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+    window.addEventListener('blur', onBlur);
+    const unsubscribe = useGameStore.subscribe(() => invalidate());
+    return () => {
+      canvas.removeEventListener('pointerdown', onDown);
+      canvas.removeEventListener('pointerleave', onLeave);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      window.removeEventListener('blur', onBlur);
+      unsubscribe();
+    };
+  }, [canvas, invalidate, targetAt]);
+
+  useFrame(() => {
+    if (!ghost.current || !pulse.current) return;
+
+    const { mode, inventory } = useGameStore.getState();
+    const canAct = mode === 'break' || inventory > 0;
+    const at = hover.current && canAct ? targetAt(hover.current.x, hover.current.y) : null;
+    if (at) showAt(ghost.current, at, mode, mode === 'build' ? 0.98 : 1.04, 0.5);
+    else ghost.current.visible = false;
+
+    const running = activePulse.current;
+    const progress = running ? (performance.now() - running.start) / PULSE_MS : 1;
+    if (running && progress < 1) {
+      showAt(pulse.current, running.at, running.mode, 1.02 + progress * 0.35, 0.7 * (1 - progress));
+      invalidate();
+    } else {
+      pulse.current.visible = false;
+      activePulse.current = null;
+    }
+  });
+
+  return [ghost, pulse].map((ref, index) => (
+    <mesh key={index} ref={ref} visible={false} renderOrder={1}>
+      <boxGeometry />
+      <meshBasicMaterial transparent depthWrite={false} />
+    </mesh>
+  ));
+}
