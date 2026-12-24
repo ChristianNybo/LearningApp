@@ -18,6 +18,7 @@ npm run dev        # play on this computer
 npm run dev:phone  # also reachable from a phone on the same Wi-Fi: open the "Network" address it prints
 npm test           # unit tests
 npm run build      # type-check and production build
+npm run build:single  # the whole game as one file: dist-single/index.html
 ```
 
 ### Milestone 1 manual test checklist
