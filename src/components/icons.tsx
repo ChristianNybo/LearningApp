@@ -25,3 +25,21 @@ export const PickaxeIcon = () => (
     <path d="M4 20 14.5 9.5M8 3.5c6-.8 11.7 4.5 12.5 12.5C18 11.5 13.5 6.5 8 3.5z" />
   </svg>
 );
+
+export const PlusIcon = () => (
+  <svg {...props} strokeWidth={3.4} className="size-6">
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+
+export const CloseIcon = () => (
+  <svg {...props} strokeWidth={3} className="size-6">
+    <path d="m6 6 12 12M18 6 6 18" />
+  </svg>
+);
+
+export const SpeakerIcon = () => (
+  <svg {...props} className="size-8">
+    <path d="M4 9.5v5h3.5L13 19V5L7.5 9.5zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" />
+  </svg>
+);

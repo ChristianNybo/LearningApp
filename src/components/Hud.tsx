@@ -1,9 +1,10 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useStrings } from '../i18n';
 import { useGameStore } from '../state/gameStore';
 import { useViewStore } from '../state/viewStore';
 import { Hotbar } from './Hotbar';
-import { BlockIcon, HomeIcon } from './icons';
+import { BlockIcon, HomeIcon, PlusIcon } from './icons';
+import { LearningRound } from './LearningRound';
 import { ModeToggle } from './ModeToggle';
 
 export function Hud() {
@@ -12,6 +13,8 @@ export function Hud() {
   const nudges = useGameStore((state) => state.emptyPoolNudges);
   const requestHome = useViewStore((state) => state.requestHome);
   const setHudInsets = useViewStore((state) => state.setHudInsets);
+  const [isLearning, setIsLearning] = useState(false);
+  const closeLearning = useCallback(() => setIsLearning(false), []);
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -48,11 +51,23 @@ export function Hud() {
       </div>
       <div
         ref={bottom}
-        className="hud-bottom flex flex-col items-center justify-center gap-2 landscape:flex-row landscape:gap-4"
+        className="hud-bottom flex flex-col items-center justify-center gap-2 landscape:flex-row landscape:gap-2"
       >
-        <ModeToggle />
+        <div className="flex shrink-0 items-center gap-2">
+          <ModeToggle />
+          <button
+            type="button"
+            aria-label={strings.earnLabel}
+            onClick={() => setIsLearning(true)}
+            className={`flex h-14 items-center gap-1 rounded-2xl bg-amber-300 px-3 text-lg font-extrabold text-amber-950 shadow-md active:scale-95 ${inventory === 0 ? 'beckon' : ''}`}
+          >
+            <PlusIcon />
+            {strings.earn}
+          </button>
+        </div>
         <Hotbar />
       </div>
+      {isLearning && <LearningRound onClose={closeLearning} />}
     </div>
   );
 }

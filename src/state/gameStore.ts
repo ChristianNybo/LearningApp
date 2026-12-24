@@ -18,6 +18,8 @@ interface GameState {
   placeBlock: (at: Coordinates) => boolean;
   /** Returns true if a block was removed. */
   breakBlock: (at: Coordinates) => boolean;
+  /** Adds a reward to the shared pool. */
+  addBlocks: (count: number) => void;
 }
 
 export const useGameStore = create<GameState>()((set, get) => ({
@@ -52,4 +54,6 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({ blocks: rest, inventory: inventory + 1 });
     return true;
   },
+
+  addBlocks: (count) => set({ inventory: get().inventory + count }),
 }));

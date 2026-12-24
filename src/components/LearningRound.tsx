@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { blockIcon, BLOCK_TYPES } from '../blocks/faces';
+import { createRound, DEFAULT_SETTINGS, REWARD_BLOCKS } from '../engine/challenges';
+import { useStrings, type Strings } from '../i18n';
+import { sfx } from '../services/sfx';
+import { speech } from '../services/speech';
+import { useGameStore } from '../state/gameStore';
+import type { Challenge } from '../types';
+import { CloseIcon, SpeakerIcon } from './icons';
+import { MathQuestion } from './MathQuestion';
+import { SpellingQuestion } from './SpellingQuestion';
+
+/** Remembered between rounds, so the next round asks something new. */
+let recentIds: string[] = [];
+
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const pickOne = (items: string[]) => items[Math.floor(Math.random() * items.length)]!;
+
+function questionText(challenge: Challenge, strings: Strings): string {
+  switch (challenge.kind) {
+    case 'math':
+      return (challenge.operator === '+' ? strings.addition : strings.subtraction)(challenge.a, challenge.b);
+    case 'missing-letter':
+      return strings.missingLetter(challenge.word.text.toLowerCase());
+    case 'full-word':
+      return strings.spellWord(challenge.word.text.toLowerCase());
+  }
+}
+
+export function LearningRound({ onClose }: { onClose: () => void }) {
+  const strings = useStrings();
+  const addBlocks = useGameStore((state) => state.addBlocks);
+  const [round] = useState(() => createRound(DEFAULT_SETTINGS, strings, recentIds));
+  const [index, setIndex] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const isOpen = useRef(true);
+  const challenge = round[index];
+
+  const say = useCallback((text: string) => speech.speak(text, strings.locale), [strings]);
+
+  useEffect(() => {
+    isOpen.current = true;
+    recentIds = round.map(({ id }) => id);
+    if (!dialog.current?.open) dialog.current?.showModal();
+    return () => {
+      isOpen.current = false;
+      speech.cancel();
+    };
+  }, [round]);
+
+  useEffect(() => {
+    if (challenge) {
+      void say(questionText(challenge, strings));
+      return;
+    }
+    sfx.celebrate();
+    let isCurrent = true;
+    void Promise.all([say(strings.reward(REWARD_BLOCKS)), pause(2600)]).then(() => isCurrent && onClose());
+    return () => {
+      isCurrent = false;
+    };
+  }, [challenge, onClose, say, strings]);
+
+  const onWrong = useCallback(() => {
+    sfx.retry();
+    void say(pickOne(strings.retry));
+  }, [say, strings]);
+
+  const onSolved = useCallback(
+    async (word?: string) => {
+      sfx.correct();
+      const praise = pickOne(strings.praise);
+      await Promise.all([say(word ? `${word}! ${praise}` : praise), pause(1300)]);
+      if (!isOpen.current) return;
+      if (index === round.length - 1) addBlocks(REWARD_BLOCKS);
+      setIndex(index + 1);
+    },
+    [addBlocks, index, round.length, say, strings],
+  );
+
+  return (
+    <dialog ref={dialog} onCancel={onClose} onClose={onClose} aria-label={strings.earnLabel} className="learning">
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          aria-label={strings.close}
+          onClick={onClose}
+          className="grid size-12 place-items-center rounded-full bg-slate-100 text-slate-600"
+        >
+          <CloseIcon />
+        </button>
+        <div
+          role="img"
+          aria-label={strings.progress(Math.min(index + 1, round.length), round.length)}
+          className="flex gap-2"
+        >
+          {round.map(({ id }, i) => (
+            <span
+              key={id}
+              className={`h-4 rounded-full ${i < index ? 'w-4 bg-green-600' : i === index ? 'w-8 bg-amber-400' : 'w-4 bg-slate-200'}`}
+            />
+          ))}
+        </div>
+        <button
+          type="button"
+          aria-label={strings.listen}
+          disabled={!challenge}
+          onClick={() => challenge && void say(questionText(challenge, strings))}
+          className="glow grid size-14 place-items-center rounded-full bg-sky-600 text-white active:scale-95 disabled:invisible"
+        >
+          <SpeakerIcon />
+        </button>
+      </div>
+
+      {challenge?.kind === 'math' && (
+        <MathQuestion key={challenge.id} challenge={challenge} onWrong={onWrong} onSolved={onSolved} onSay={say} />
+      )}
+      {challenge && challenge.kind !== 'math' && (
+        <SpellingQuestion key={challenge.id} challenge={challenge} onWrong={onWrong} onSolved={onSolved} onSay={say} />
+      )}
+      {!challenge && (
+        <button type="button" onClick={onClose} className="reward">
+          <span className="text-7xl font-black text-green-700">+{REWARD_BLOCKS}</span>
+          <span className="grid grid-cols-4 gap-2">
+            {Array.from({ length: REWARD_BLOCKS }, (_, i) => (
+              <img
+                key={i}
+                src={blockIcon(BLOCK_TYPES[i % BLOCK_TYPES.length]!)}
+                alt=""
+                className="drop size-14"
+                style={{ animationDelay: `${i * 90}ms` }}
+              />
+            ))}
+          </span>
+          <span className="rounded-2xl bg-green-700 px-8 py-3 text-2xl font-extrabold text-white">{strings.build}!</span>
+        </button>
+      )}
+    </dialog>
+  );
+}

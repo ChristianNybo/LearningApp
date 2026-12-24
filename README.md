@@ -10,7 +10,9 @@ An interactive, kid-friendly 3D web application for 5-to-6-year-old children (Pr
 
 ## Getting Started
 
-**Status:** Milestone 1 (core sandbox) is built. Requires Node.js 22 or newer.
+**Play:** https://christiannybo.github.io/LearningApp/ (choose *Add to Home Screen* to install it and play offline)
+
+**Status:** Milestones 1 (core sandbox) and 2 (audio and learning loop) are built. Every push to `main` is tested and deployed to GitHub Pages; an installed app picks up the new version the next time it is closed and reopened. Requires Node.js 22 or newer.
 
 ```bash
 npm install
@@ -21,7 +23,7 @@ npm run build      # type-check and production build
 npm run build:single  # the whole game as one file: dist-single/index.html
 ```
 
-### Milestone 1 manual test checklist
+### Manual test checklist
 
 **Phone (portrait, then landscape)**
 - [ ] The whole grid is visible at start, and no buttons are cut off by the notch, address bar or home bar.
@@ -31,6 +33,12 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] The counter stops at `0` and wiggles gently on further taps.
 - [ ] The house button brings the whole grid back into view.
 - [ ] Turning the phone keeps the build and reframes the view.
+
+**Earning blocks**
+- [ ] *Flere* opens two spoken questions, one in math and one in spelling. Solving both adds `8` blocks.
+- [ ] The voice is Danish and clear, and the speaker button repeats the question.
+- [ ] A wrong answer only fades out. The child can always try again or go back to building.
+- [ ] At `0` blocks the yellow button pulses and the voice says how to get more.
 
 **PC (mouse)**
 - [ ] A see-through ghost block shows where the next block lands, or which one will be removed.

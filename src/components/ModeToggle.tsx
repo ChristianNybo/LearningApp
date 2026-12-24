@@ -21,10 +21,10 @@ export function ModeToggle() {
           type="button"
           aria-pressed={current === mode}
           onClick={() => setMode(mode)}
-          className={`flex h-12 min-w-24 items-center justify-center gap-1.5 rounded-xl px-3 text-lg font-bold ${current === mode ? active : 'text-slate-600'}`}
+          className={`flex h-12 min-w-24 landscape:max-[760px]:min-w-12 items-center justify-center gap-1.5 rounded-xl px-3 text-lg font-bold ${current === mode ? active : 'text-slate-600'}`}
         >
           <Icon />
-          {strings[mode]}
+          <span className="landscape:max-[760px]:sr-only">{strings[mode]}</span>
         </button>
       ))}
     </div>
