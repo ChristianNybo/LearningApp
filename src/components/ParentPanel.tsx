@@ -129,7 +129,7 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
           <Choice
             label={strings.walkPad}
             value={walkPad}
-            options={(['left', 'right', 'hidden'] as const).map((value) => ({ value, label: strings[value] }))}
+            options={(['left', 'right'] as const).map((value) => ({ value, label: strings[value] }))}
             onChange={(value) => updateSettings({ walkPad: value })}
           />
         </section>

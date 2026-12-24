@@ -149,11 +149,16 @@ body {
   filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.2));
 }
 
-.walk-pad-left {
+.corner-left {
   left: max(0.5rem, env(safe-area-inset-left));
 }
 
-.walk-pad-right {
+.hud .walk-mode {
+  position: absolute;
+  bottom: 100%;
+}
+
+.corner-right {
   right: max(0.5rem, env(safe-area-inset-right));
 }
 

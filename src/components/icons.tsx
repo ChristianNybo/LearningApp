@@ -51,3 +51,17 @@ export const GearIcon = () => (
     <path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M5.4 18.6l1.9-1.9M16.7 7.3l1.9-1.9" />
   </svg>
 );
+
+export const WalkerIcon = () => (
+  <svg {...props} className="size-7">
+    <circle cx="13" cy="4" r="1.8" />
+    <path d="m13 9-1.5 6 3.5 3 1 4M11.5 15 9 21.5M13 9l-4 2-1 3.5M13 9l2.5 3.5 3 .5" />
+  </svg>
+);
+
+/** The grid seen from above. */
+export const OverviewIcon = () => (
+  <svg {...props} className="size-7">
+    <path d="m12 5 9.5 6.5L12 18l-9.5-6.5zM7.25 8.25l9.5 6.5M16.75 8.25l-9.5 6.5" />
+  </svg>
+);

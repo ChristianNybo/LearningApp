@@ -13,7 +13,7 @@ const KEYS: Record<string, [dx: number, dy: number]> = {
   KeyD: [1, 0],
 };
 
-/** Walk with the arrow keys or WASD on a computer. */
+/** In walking mode, walk with the arrow keys or WASD on a computer. */
 export function useWalkKeys() {
   useEffect(() => {
     const { setWalk } = useViewStore.getState();
@@ -29,7 +29,7 @@ export function useWalkKeys() {
     };
     const onKeyDown = (event: KeyboardEvent) => {
       if (!KEYS[event.code] || event.ctrlKey || event.metaKey || event.altKey) return;
-      if (document.querySelector('dialog[open]')) return;
+      if (!useViewStore.getState().isWalkMode || document.querySelector('dialog[open]')) return;
       event.preventDefault();
       if (event.repeat) return;
       held.add(event.code);

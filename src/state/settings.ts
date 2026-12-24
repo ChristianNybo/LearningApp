@@ -21,7 +21,7 @@ export function parseSettings(value: unknown): GameSettings {
   const { creativeMode, walkPad, math, spelling } = DEFAULT_SETTINGS;
   return {
     creativeMode: oneOf(saved.creativeMode, [true, false], creativeMode),
-    walkPad: oneOf(saved.walkPad, ['left', 'right', 'hidden'], walkPad),
+    walkPad: oneOf(saved.walkPad, ['left', 'right'], walkPad),
     math: {
       maxNumber: oneOf(saved.math?.maxNumber, [5, 10, 20], math.maxNumber),
       allowSubtraction: oneOf(saved.math?.allowSubtraction, [true, false], math.allowSubtraction),

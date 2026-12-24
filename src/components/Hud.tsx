@@ -9,6 +9,7 @@ import { ModeToggle } from './ModeToggle';
 import { ParentGate } from './ParentGate';
 import { ParentPanel } from './ParentPanel';
 import { useWalkKeys } from './useWalkKeys';
+import { WalkModeButton } from './WalkModeButton';
 import { WalkPad } from './WalkPad';
 
 export function Hud() {
@@ -16,6 +17,7 @@ export function Hud() {
   const inventory = useGameStore((state) => state.inventory);
   const isCreative = useGameStore((state) => state.settings.creativeMode);
   const walkPad = useGameStore((state) => state.settings.walkPad);
+  const isWalkMode = useViewStore((state) => state.isWalkMode);
   const nudges = useGameStore((state) => state.emptyPoolNudges);
   const requestHome = useViewStore((state) => state.requestHome);
   const setHudInsets = useViewStore((state) => state.setHudInsets);
@@ -67,7 +69,8 @@ export function Hud() {
         ref={bottom}
         className="hud-bottom relative flex flex-col items-center justify-center gap-2 landscape:flex-row landscape:gap-2"
       >
-        {walkPad !== 'hidden' && <WalkPad side={walkPad} />}
+        {isWalkMode && <WalkPad side={walkPad} />}
+        <WalkModeButton side={walkPad === 'left' ? 'right' : 'left'} />
         <div className="flex shrink-0 items-center gap-2">
           <ModeToggle />
           <button

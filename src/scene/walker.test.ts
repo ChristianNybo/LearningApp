@@ -1,0 +1,68 @@
+import { expect, test } from 'vitest';
+import type { BlockMap } from '../types';
+import { eyeHeight, moveWalker, settle, type Walker } from './walker';
+
+const start: Walker = { x: 8.5, z: 10.5, floor: 0 };
+/** Walks straight ahead (towards -z) in small steps, as frames do. */
+function walkAhead(blocks: BlockMap, distance: number, from = start, yaw = 0) {
+  let walker = from;
+  for (let i = 0; i < distance * 20; i++) walker = moveWalker(blocks, walker, yaw, 0, 0.05);
+  return walker;
+}
+
+test('walks the way the child faces', () => {
+  expect(moveWalker({}, start, 0, 0, 1)).toMatchObject({ x: 8.5, z: 9.5 });
+  const west = moveWalker({}, start, Math.PI / 2, 0, 1);
+  expect(west.x).toBeCloseTo(7.5);
+  expect(west.z).toBeCloseTo(10.5);
+  expect(moveWalker({}, start, 0, 1, 0)).toMatchObject({ x: 9.5, z: 10.5 });
+});
+
+test('stops at a wall, but slides along it', () => {
+  const wall: BlockMap = { '8,0,8': 'brick', '8,1,8': 'brick', '9,0,8': 'brick', '9,1,8': 'brick' };
+  const stopped = walkAhead(wall, 4);
+  expect(stopped.z).toBeGreaterThanOrEqual(9.25);
+  expect(stopped.floor).toBe(0);
+  expect(moveWalker(wall, stopped, 0, 0.1, 0.1).x).toBeCloseTo(8.6);
+});
+
+test('steps up a single block and down on the other side', () => {
+  const step: BlockMap = { '8,0,8': 'wood' };
+  expect(walkAhead(step, 2).floor).toBe(1);
+  expect(walkAhead(step, 4).floor).toBe(0);
+});
+
+test('walks through a door in a two-block wall, with the head down', () => {
+  const house: BlockMap = { '7,0,8': 'brick', '7,1,8': 'brick', '8,0,8': 'door', '8,1,8': 'brick', '9,0,8': 'brick', '9,1,8': 'brick' };
+  expect(eyeHeight(house, start)).toBe(1.5);
+  const inside = walkAhead(house, 2);
+  expect(inside).toMatchObject({ floor: 0 });
+  expect(eyeHeight(house, inside)).toBe(0.8);
+  expect(walkAhead(house, 4).z).toBeCloseTo(6.5);
+});
+
+test.each([
+  [8.05, 0],
+  [8.95, 0],
+  [8.3, 0.12],
+  [8.7, -0.12],
+])('is guided through a door when starting at x=%f and facing %f', (x, yaw) => {
+  const house: BlockMap = { '8,0,8': 'door', '8,1,8': 'brick' };
+  for (const wall of [5, 6, 7, 9, 10, 11]) house[`${wall},0,8`] = house[`${wall},1,8`] = 'brick';
+  expect(walkAhead(house, 6, { x, z: 10.5, floor: 0 }, yaw).z).toBeLessThan(7);
+});
+
+test('standing beside a tall wall does not lower the head', () => {
+  const wall: BlockMap = { '8,0,9': 'brick', '8,1,9': 'brick', '8,2,9': 'brick' };
+  expect(eyeHeight(wall, start)).toBe(1.5);
+});
+
+test('a block placed on the child lifts them, and removing it lets them down', () => {
+  const up = settle({ '8,0,10': 'grass', '8,1,10': 'grass' }, start);
+  expect(up.floor).toBe(2);
+  expect(settle({}, up).floor).toBe(0);
+});
+
+test('cannot leave the surroundings of the grid', () => {
+  expect(walkAhead({}, 30).z).toBe(-4);
+});

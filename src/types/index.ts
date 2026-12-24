@@ -22,11 +22,12 @@ export interface LearningSettings {
   spelling: { maxWordLength: 3 | 5; mode: SpellingMode };
 }
 
-export type WalkPadSide = 'left' | 'right' | 'hidden';
+export type WalkPadSide = 'left' | 'right';
 
 export interface GameSettings extends LearningSettings {
   /** Unlimited blocks: building spends nothing and breaking refunds nothing. */
   creativeMode: boolean;
+  /** Thumb that walks. The walking mode button sits on the other side. */
   walkPad: WalkPadSide;
 }
 

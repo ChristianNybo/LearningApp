@@ -60,13 +60,13 @@ export function WalkPad({ side }: { side: 'left' | 'right' }) {
       type="button"
       // The arrow keys do the same, so the pad does not need its own keyboard stop.
       tabIndex={-1}
-      aria-label={strings.walk}
+      aria-label={strings.walkPad}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerEnd}
       onPointerCancel={onPointerEnd}
       onLostPointerCapture={onPointerEnd}
-      className={`walk-pad walk-pad-${side}`}
+      className={`walk-pad corner-${side}`}
     >
       <svg viewBox="0 0 120 120" aria-hidden>
         <path

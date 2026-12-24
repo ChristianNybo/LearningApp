@@ -34,10 +34,12 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] The house button brings the whole grid back into view.
 - [ ] Turning the phone keeps the build and reframes the view.
 
-**Walking**
-- [ ] Holding an arrow on the pad moves the view that way, and the thumb can slide between arrows. It stops at the edge of the grid.
-- [ ] Walking with one thumb while tapping or dragging with the other works, without stray blocks or jumps.
-- [ ] The house button returns to the starting view. The pad can be moved or hidden in the parent menu.
+**Walking mode**
+- [ ] *Gå* goes down to eye level, and *Overblik* or the house button goes back to the view from above.
+- [ ] The arrows walk, and the thumb can slide between them. Dragging elsewhere turns the head on the spot.
+- [ ] Walls stop the child, single blocks are stepped onto, and doors can be walked through.
+- [ ] Blocks can be placed and removed while walking, also with one thumb on the arrows.
+- [ ] The parent menu can move the arrows to the other side.
 
 **Earning blocks**
 - [ ] *Flere* opens two spoken questions, one in math and one in spelling. Solving both adds `8` blocks.
@@ -57,7 +59,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 
 **PC (mouse)**
 - [ ] A see-through ghost block shows where the next block lands, or which one will be removed.
-- [ ] Click places, drag rotates and the scroll wheel zooms. The arrow keys or WASD walk.
+- [ ] Click places, drag rotates and the scroll wheel zooms. In walking mode, the arrow keys or WASD walk.
 
 ## Vision & Design Principles
 
