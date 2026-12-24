@@ -60,6 +60,7 @@ test('damaged entries are skipped and the rest is kept', () => {
     inventory: STARTING_BLOCKS,
     selectedBlock: 'grass',
     settings: DEFAULT_SETTINGS,
+    ownedPacks: [],
   });
 });
 
@@ -100,6 +101,17 @@ test('builds with damaged numbers still get unique ones', () => {
   const save = parseSave(JSON.stringify({ schemaVersion: 2, builds, currentBuildId: 50 }));
   expect(save?.builds.map(({ id }) => id)).toEqual([2, 3, 4]);
   expect(save?.currentBuildId).toBe(2);
+});
+
+test('bought packs are saved, and unknown ones are ignored', () => {
+  const storage = fakeStorage();
+  useGameStore.getState().buyPack('garden');
+  saveGame(storage);
+  reset();
+  loadGame(storage);
+  expect(useGameStore.getState()).toMatchObject({ ownedPacks: ['garden'], selectedBlock: 'flower', inventory: 4 });
+  const odd = { schemaVersion: 2, builds: [], ownedPacks: ['garden', 'yacht'], selectedBlock: 'gold' };
+  expect(parseSave(JSON.stringify(odd))).toMatchObject({ ownedPacks: ['garden'], selectedBlock: 'grass' });
 });
 
 test('blocked storage does not break the game', () => {

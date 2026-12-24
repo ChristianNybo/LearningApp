@@ -73,3 +73,16 @@ export const BuildsIcon = () => (
     <path d="M7 4h11a3 3 0 0 1 3 3v9.5M3.5 17.5l4-4 3 3 2-2 4.5 4.5" />
   </svg>
 );
+
+export const CheckIcon = () => (
+  <svg {...props} strokeWidth={3.6} className="size-5">
+    <path d="m5 12.5 4.5 4.5L19 7.5" />
+  </svg>
+);
+
+/** A shop front with an awning. */
+export const ShopIcon = () => (
+  <svg {...props} className="size-7">
+    <path d="M4.5 11v9h15v-9M3 8.5 5 4h14l2 4.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-5h4v5" />
+  </svg>
+);

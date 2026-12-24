@@ -97,3 +97,24 @@ test('deleting a build returns its blocks and leaves a build open', () => {
   expect(store().builds).toHaveLength(1);
   expect(store().inventory).toBe(STARTING_BLOCKS);
 });
+
+test('a pack is paid for once and its first block is picked', () => {
+  store().setMode('break');
+  expect(store().buyPack('colors')).toBe(true);
+  expect(store().inventory).toBe(STARTING_BLOCKS - 8);
+  expect(store()).toMatchObject({ ownedPacks: ['colors'], selectedBlock: 'red', mode: 'build' });
+  expect(store().buyPack('colors')).toBe(false);
+  expect(store().inventory).toBe(STARTING_BLOCKS - 8);
+});
+
+test('a pack that is too expensive changes nothing', () => {
+  expect(store().buyPack('magic')).toBe(false);
+  expect(store()).toMatchObject({ ownedPacks: [], inventory: STARTING_BLOCKS });
+});
+
+test('leaving unlimited mode puts away blocks that were not bought', () => {
+  store().updateSettings({ creativeMode: true });
+  store().selectBlock('rainbow');
+  store().updateSettings({ creativeMode: false });
+  expect(store().selectedBlock).toBe('grass');
+});

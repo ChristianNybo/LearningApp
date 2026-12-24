@@ -5,13 +5,15 @@ interface Props {
   title: string;
   closeLabel: string;
   onClose: () => void;
+  /** Shown next to the close button. */
+  aside?: ReactNode;
   children: ReactNode;
   /** Stays on screen below the scrolling content. */
   footer?: ReactNode;
 }
 
 /** Tall dialog where only the content scrolls, so the ways to close it are always visible. */
-export function Panel({ title, closeLabel, onClose, children, footer }: Props) {
+export function Panel({ title, closeLabel, onClose, aside, children, footer }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const pressedOutside = useRef(false);
 
@@ -40,6 +42,8 @@ export function Panel({ title, closeLabel, onClose, children, footer }: Props) {
     >
       <div className="flex shrink-0 items-center justify-between">
         <h2 className="pl-1 text-2xl font-extrabold">{title}</h2>
+        <div className="flex items-center gap-3">
+          {aside}
         <button
           type="button"
           aria-label={closeLabel}
@@ -48,6 +52,7 @@ export function Panel({ title, closeLabel, onClose, children, footer }: Props) {
         >
           <CloseIcon />
         </button>
+        </div>
       </div>
       <div className="panel-content">{children}</div>
       {footer}

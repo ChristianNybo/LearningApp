@@ -3,35 +3,68 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import {
   BoxGeometry,
   CanvasTexture,
+  DoubleSide,
   Matrix4,
+  MeshBasicMaterial,
   MeshLambertMaterial,
+  PlaneGeometry,
   SRGBColorSpace,
+  type BufferGeometry,
   type InstancedMesh,
+  type Material,
 } from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { traitsOf } from '../blocks/catalog';
 import { paintFace } from '../blocks/faces';
 import { fromKey } from '../state/grid';
 import { useGameStore } from '../state/gameStore';
-import { BLOCK_TYPES, type BlockType, type Coordinates } from '../types';
+import type { BlockType, Coordinates } from '../types';
 
-const geometry = new BoxGeometry(1, 1, 1);
+const cube = new BoxGeometry(1, 1, 1);
+/** Two upright pictures that cross in the middle of the cell. */
+const plant = mergeGeometries([
+  new PlaneGeometry(1, 1).rotateY(Math.PI / 4),
+  new PlaneGeometry(1, 1).rotateY(-Math.PI / 4),
+]);
 const matrix = new Matrix4();
 
-function createMaterials(type: BlockType) {
-  const [side, top] = (['side', 'top'] as const).map((face) => {
+interface Look {
+  geometry: BufferGeometry;
+  material: Material | Material[];
+}
+
+function createLook(type: BlockType): Look {
+  const { isPlant, isSeeThrough, isGlowing } = traitsOf(type);
+  const texture = (face: 'side' | 'top') => {
     const map = new CanvasTexture(paintFace(type, face));
     map.colorSpace = SRGBColorSpace;
     map.anisotropy = 4;
-    const isGlass = type === 'glass';
-    return new MeshLambertMaterial({ map, transparent: isGlass, depthWrite: !isGlass });
-  }) as [MeshLambertMaterial, MeshLambertMaterial];
+    return map;
+  };
+  if (isPlant) {
+    return { geometry: plant, material: new MeshBasicMaterial({ map: texture('side'), alphaTest: 0.5, side: DoubleSide }) };
+  }
+  const solid = (face: 'side' | 'top'): Material => {
+    const options = { map: texture(face), transparent: isSeeThrough, depthWrite: !isSeeThrough };
+    return isGlowing ? new MeshBasicMaterial(options) : new MeshLambertMaterial(options);
+  };
+  const side = solid('side');
+  const top = solid('top');
   // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
-  return [side, side, top, top, side, side];
+  return { geometry: cube, material: [side, side, top, top, side, side] };
+}
+
+/** Created the first time a block type is used, then kept. */
+const looks = new Map<BlockType, Look>();
+function lookOf(type: BlockType) {
+  if (!looks.has(type)) looks.set(type, createLook(type));
+  return looks.get(type)!;
 }
 
 function BlockInstances({ type, cells }: { type: BlockType; cells: Coordinates[] }) {
   const mesh = useRef<InstancedMesh>(null);
   const invalidate = useThree((state) => state.invalidate);
-  const materials = useMemo(() => createMaterials(type), [type]);
+  const { geometry, material } = lookOf(type);
   // Grow in powers of two, so the GPU buffer is rarely reallocated.
   const capacity = 2 ** Math.ceil(Math.log2(Math.max(cells.length, 32)));
 
@@ -49,7 +82,7 @@ function BlockInstances({ type, cells }: { type: BlockType; cells: Coordinates[]
     <instancedMesh
       key={capacity}
       ref={mesh}
-      args={[geometry, materials, capacity]}
+      args={[geometry, material, capacity]}
       frustumCulled={false}
       dispose={null}
     />
@@ -59,17 +92,13 @@ function BlockInstances({ type, cells }: { type: BlockType; cells: Coordinates[]
 export function Blocks() {
   const blocks = useGameStore((state) => state.blocks);
   const cellsByType = useMemo(() => {
-    const groups: Record<BlockType, Coordinates[]> = {
-      grass: [],
-      wood: [],
-      brick: [],
-      glass: [],
-      roof: [],
-      door: [],
-    };
-    for (const [key, type] of Object.entries(blocks)) groups[type].push(fromKey(key));
+    const groups = new Map<BlockType, Coordinates[]>();
+    for (const [key, type] of Object.entries(blocks)) {
+      if (!groups.has(type)) groups.set(type, []);
+      groups.get(type)!.push(fromKey(key));
+    }
     return groups;
   }, [blocks]);
 
-  return BLOCK_TYPES.map((type) => <BlockInstances key={type} type={type} cells={cellsByType[type]} />);
+  return [...cellsByType].map(([type, cells]) => <BlockInstances key={type} type={type} cells={cells} />);
 }

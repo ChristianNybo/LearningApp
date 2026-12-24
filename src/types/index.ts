@@ -1,6 +1,13 @@
 export type LocaleCode = 'da-DK' | 'en-US';
-/** In hotbar order. */
-export const BLOCK_TYPES = ['grass', 'wood', 'brick', 'glass', 'roof', 'door'] as const;
+/** Saved by name, so existing names must not change. */
+export const BLOCK_TYPES = [
+  ...(['grass', 'wood', 'brick', 'glass', 'roof', 'door'] as const),
+  ...(['red', 'yellow', 'blue', 'pink'] as const),
+  ...(['flower', 'leaves', 'log', 'water'] as const),
+  ...(['stone', 'gold', 'banner', 'bookshelf'] as const),
+  ...(['chocolate', 'candycane', 'cake', 'sprinkles'] as const),
+  ...(['rainbow', 'star', 'lamp', 'diamond'] as const),
+] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 export type InteractionMode = 'build' | 'break';
 

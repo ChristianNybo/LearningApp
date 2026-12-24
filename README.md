@@ -54,6 +54,11 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] *Ubegrænsede* shows `∞`, and building no longer uses blocks.
 - [ ] *Ryd banen* asks first, then returns the placed blocks to the counter.
 
+**Shop**
+- [ ] The pink button by the blocks opens the shop. Tapping a pack says its price, and buying takes a second tap.
+- [ ] A pack that is too expensive shows how close the child is, and leads to a question round.
+- [ ] Bought blocks appear in the block bar, which scrolls sideways. *Ubegrænsede* gives every pack.
+
 **Builds and backup**
 - [ ] The picture button shows every build. Tapping one opens it, *Nyt* starts an empty one, and nothing is lost by switching.
 - [ ] In the parent menu, a build can be deleted after a confirmation, and its blocks return to the counter.

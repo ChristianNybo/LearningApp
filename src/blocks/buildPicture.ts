@@ -1,5 +1,6 @@
 import { fromKey, GRID_SIZE, toKey } from '../state/grid';
 import type { BlockMap, BlockType } from '../types';
+import { traitsOf } from './catalog';
 import { FACE_SIZE, paintFace } from './faces';
 
 const WIDTH = 320;
@@ -68,12 +69,19 @@ export function buildPicture(blocks: BlockMap): string {
   };
   const hides = (x: number, y: number, z: number) => {
     const type = blocks[toKey({ x, y, z })];
-    return type !== undefined && type !== 'glass';
+    return type !== undefined && !traitsOf(type).isSeeThrough;
   };
 
   // Farthest first, so nearer blocks cover the ones behind them.
   cells.sort((a, b) => a.x + a.y + a.z - (b.x + b.y + b.z));
   for (const { x, y, z, type } of cells) {
+    if (traitsOf(type).isPlant) {
+      // Upright picture across the middle of the cell.
+      const [px, py] = at(x + 0.5, y, z + 0.5);
+      const size = BLOCK_Y * scale;
+      drawFace(face(type, 'side'), [px - size / 2, py - size], [px + size / 2, py - size], [px - size / 2, py], 0);
+      continue;
+    }
     if (!hides(x, y + 1, z)) drawFace(face(type, 'top'), at(x, y + 1, z), at(x + 1, y + 1, z), at(x, y + 1, z + 1), 0);
     if (!hides(x, y, z + 1)) {
       drawFace(face(type, 'side'), at(x, y + 1, z + 1), at(x + 1, y + 1, z + 1), at(x, y, z + 1), 0.06);

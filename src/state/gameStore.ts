@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode } from '../types';
+import { availableBlocks, PACKS, STARTER_BLOCKS, type PackId } from '../blocks/catalog';
 import { isInBounds, toKey } from './grid';
 import { DEFAULT_SETTINGS } from './settings';
 
@@ -17,6 +18,8 @@ interface GameState {
   mode: InteractionMode;
   selectedBlock: BlockType;
   settings: GameSettings;
+  /** Block packs bought in the shop. */
+  ownedPacks: PackId[];
   /** Counts attempts to build with an empty pool, so the HUD can react gently. */
   emptyPoolNudges: number;
   setMode: (mode: InteractionMode) => void;
@@ -27,6 +30,8 @@ interface GameState {
   breakBlock: (at: Coordinates) => boolean;
   /** Adds a reward to the shared pool. */
   addBlocks: (count: number) => void;
+  /** Pays for a pack once and picks its first block. Returns false if it is owned or too expensive. */
+  buyPack: (id: PackId) => boolean;
   updateSettings: (changes: Partial<GameSettings>) => void;
   /** Removes every placed block and returns them all to the pool. */
   clearWorld: () => void;
@@ -55,6 +60,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   mode: 'build',
   selectedBlock: 'grass',
   settings: DEFAULT_SETTINGS,
+  ownedPacks: [],
   emptyPoolNudges: 0,
 
   setMode: (mode) => set({ mode }),
@@ -85,7 +91,26 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   addBlocks: (count) => set({ inventory: get().inventory + count }),
 
-  updateSettings: (changes) => set({ settings: { ...get().settings, ...changes } }),
+  buyPack: (id) => {
+    const { inventory, ownedPacks } = get();
+    const pack = PACKS.find((item) => item.id === id);
+    if (!pack || ownedPacks.includes(id) || inventory < pack.price) return false;
+    set({
+      inventory: inventory - pack.price,
+      ownedPacks: [...ownedPacks, id],
+      selectedBlock: pack.blocks[0]!,
+      mode: 'build',
+    });
+    return true;
+  },
+
+  updateSettings: (changes) => {
+    const { settings: before, ownedPacks, selectedBlock } = get();
+    const settings = { ...before, ...changes };
+    // Turning off unlimited blocks takes away packs that were never bought.
+    const canKeep = availableBlocks(ownedPacks, settings.creativeMode).includes(selectedBlock);
+    set({ settings, selectedBlock: canKeep ? selectedBlock : STARTER_BLOCKS[0]! });
+  },
 
   clearWorld: () => {
     const { blocks, inventory, settings } = get();

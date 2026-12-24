@@ -1,4 +1,5 @@
 import type { BlockType } from '../types';
+import { traitsOf } from './catalog';
 
 export const FACE_SIZE = 64;
 const S = FACE_SIZE;
@@ -110,6 +111,228 @@ const doorTop: Painter = (ctx) => {
   rim(ctx);
 };
 
+/** A plain toy brick with a soft highlight. */
+const plastic =
+  (color: string): Painter =>
+  (ctx) => {
+    fill(ctx, color);
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.fillRect(7, 7, S - 14, 7);
+    ctx.fillRect(7, 7, 7, S - 14);
+    rim(ctx);
+  };
+
+function disc(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function star(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, color: string) {
+  ctx.fillStyle = color;
+  ctx.beginPath();
+  for (let i = 0; i < 10; i++) {
+    const r = i % 2 ? radius * 0.45 : radius;
+    const angle = (i * Math.PI) / 5 - Math.PI / 2;
+    ctx.lineTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+  }
+  ctx.fill();
+}
+
+const flower: Painter = (ctx) => {
+  ctx.clearRect(0, 0, S, S);
+  ctx.strokeStyle = '#3f9b35';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(32, S);
+  ctx.lineTo(32, 28);
+  ctx.moveTo(32, 54);
+  ctx.lineTo(18, 42);
+  ctx.moveTo(32, 50);
+  ctx.lineTo(46, 38);
+  ctx.stroke();
+  for (let i = 0; i < 6; i++) {
+    const angle = (i * Math.PI) / 3;
+    disc(ctx, 32 + Math.cos(angle) * 12, 20 + Math.sin(angle) * 12, 8, '#ff5d8f');
+  }
+  disc(ctx, 32, 20, 8, '#ffd43b');
+};
+
+const leaves: Painter = (ctx) => {
+  fill(ctx, '#3f9b35');
+  speckle(ctx, '#5cbf4c', 26);
+  speckle(ctx, '#2c7a27', 11, 9);
+  rim(ctx);
+};
+
+const logSide: Painter = (ctx) => {
+  fill(ctx, '#8a5a34');
+  ctx.fillStyle = '#6d4425';
+  for (const [x, y, h] of [[8, 0, 40], [20, 18, 46], [32, 0, 28], [42, 30, 34], [52, 6, 44]] as const) ctx.fillRect(x, y, 4, h);
+  rim(ctx);
+};
+
+const logTop: Painter = (ctx) => {
+  fill(ctx, '#8a5a34');
+  for (const [radius, color] of [[26, '#e3b877'], [19, '#c9975a'], [15, '#e3b877'], [8, '#c9975a'], [4, '#e3b877']] as const) {
+    disc(ctx, 32, 32, radius, color);
+  }
+  rim(ctx);
+};
+
+const water: Painter = (ctx) => {
+  ctx.clearRect(0, 0, S, S);
+  fill(ctx, 'rgba(46, 144, 230, 0.72)');
+  ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+  ctx.lineWidth = 4;
+  for (const y of [18, 44]) {
+    ctx.beginPath();
+    ctx.moveTo(8, y);
+    ctx.quadraticCurveTo(20, y - 12, 32, y);
+    ctx.quadraticCurveTo(44, y + 12, 56, y);
+    ctx.stroke();
+  }
+};
+
+const stone: Painter = (ctx) => {
+  fill(ctx, '#7e858c');
+  ctx.fillStyle = '#a9b0b7';
+  for (const [x, y, w, h] of [[3, 3, 34, 17], [40, 3, 21, 17], [3, 23, 18, 18], [24, 23, 37, 18], [3, 44, 28, 17], [34, 44, 27, 17]] as const) {
+    ctx.fillRect(x, y, w, h);
+  }
+  rim(ctx);
+};
+
+const gold: Painter = (ctx) => {
+  fill(ctx, '#ffc928');
+  ctx.fillStyle = '#ffe585';
+  ctx.beginPath();
+  for (const [x, y] of [[10, 54], [40, 10], [52, 10], [22, 54]] as const) ctx.lineTo(x, y);
+  ctx.fill();
+  rim(ctx, '#c98a00', 6);
+};
+
+const banner: Painter = (ctx) => {
+  stone(ctx);
+  ctx.fillStyle = '#d6293e';
+  ctx.beginPath();
+  for (const [x, y] of [[14, 4], [50, 4], [50, 58], [32, 46], [14, 58]] as const) ctx.lineTo(x, y);
+  ctx.fill();
+  star(ctx, 32, 25, 13, '#ffd43b');
+};
+
+const bookshelf: Painter = (ctx) => {
+  fill(ctx, '#8a5a34');
+  const colors = ['#d9533f', '#2f8fd8', '#ffd43b', '#4caf50', '#a765d6', '#ff8c42'];
+  for (const [row, y] of [6, 35].entries()) {
+    for (let i = 0; i < 6; i++) {
+      const height = 17 + ((i * 5 + row * 3) % 7);
+      ctx.fillStyle = colors[(i + row * 2) % 6]!;
+      ctx.fillRect(6 + i * 9, y + 23 - height, 8, height);
+    }
+  }
+  rim(ctx);
+};
+
+const chocolate: Painter = (ctx) => {
+  fill(ctx, '#5b3420');
+  for (const x of [5, 34]) {
+    for (const y of [5, 34]) {
+      ctx.fillStyle = '#7a4a2e';
+      ctx.fillRect(x, y, 25, 25);
+      ctx.fillStyle = '#93603f';
+      ctx.fillRect(x, y, 25, 5);
+    }
+  }
+  rim(ctx);
+};
+
+const candycane: Painter = (ctx) => {
+  fill(ctx, '#ffffff');
+  ctx.strokeStyle = '#e8344e';
+  ctx.lineWidth = 11;
+  // Stripes repeat every 32 pixels, so they continue across neighbouring blocks.
+  for (let x = -64; x <= 64; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, S);
+    ctx.lineTo(x + S, 0);
+    ctx.stroke();
+  }
+  rim(ctx, 'rgba(0,0,0,0.14)');
+};
+
+const cakeSide: Painter = (ctx) => {
+  fill(ctx, '#f3cf8e');
+  ctx.fillStyle = '#ff8fb3';
+  ctx.fillRect(0, 36, S, 7);
+  ctx.fillStyle = '#fff7fb';
+  ctx.fillRect(0, 0, S, 13);
+  for (let x = 0; x < S; x += 16) disc(ctx, x + 8, 13, 8, '#fff7fb');
+  rim(ctx, 'rgba(0,0,0,0.16)');
+};
+
+const cakeTop: Painter = (ctx) => {
+  fill(ctx, '#fff7fb');
+  for (const [x, y] of [[16, 16], [48, 16], [32, 32], [16, 48], [48, 48]] as const) disc(ctx, x, y, 7, '#e8344e');
+  rim(ctx, 'rgba(0,0,0,0.16)');
+};
+
+const sprinkles: Painter = (ctx) => {
+  fill(ctx, '#ff9ec4');
+  const colors = ['#ffffff', '#ffd43b', '#4fc3f7', '#81d66b', '#a765d6'];
+  for (let i = 0; i < 20; i++) {
+    ctx.save();
+    ctx.translate(8 + ((i * 29) % 50), 8 + ((i * 17) % 50));
+    ctx.rotate(i * 1.3);
+    ctx.fillStyle = colors[i % 5]!;
+    ctx.fillRect(-5, -2, 10, 4);
+    ctx.restore();
+  }
+  rim(ctx, 'rgba(0,0,0,0.16)');
+};
+
+const rainbow: Painter = (ctx) => {
+  ['#f0453a', '#ff9a3c', '#ffe14d', '#5fce5a', '#3f9df0', '#a05fe0'].forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, (i * S) / 6, S, S / 6 + 1);
+  });
+  rim(ctx, 'rgba(0,0,0,0.14)');
+};
+
+const starNight: Painter = (ctx) => {
+  fill(ctx, '#2b3a8c');
+  for (const [x, y] of [[10, 12], [54, 10], [9, 52], [55, 54]] as const) disc(ctx, x, y, 2.5, '#cdd6ff');
+  star(ctx, 32, 33, 23, '#ffe14d');
+};
+
+const lamp: Painter = (ctx) => {
+  fill(ctx, '#ffb52e');
+  ctx.fillStyle = '#ffe07a';
+  ctx.fillRect(9, 9, 46, 46);
+  ctx.fillStyle = '#fffbe0';
+  ctx.fillRect(18, 18, 28, 28);
+  rim(ctx, '#d98600', 5);
+};
+
+const diamond: Painter = (ctx) => {
+  fill(ctx, '#46cfd8');
+  for (const [color, points] of [
+    ['#8ff0f2', [[4, 4], [60, 4], [32, 32]]],
+    ['#6be0e6', [[4, 4], [32, 32], [4, 60]]],
+    ['#2fb3c0', [[60, 4], [60, 60], [32, 32]]],
+  ] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.fill();
+  }
+  star(ctx, 20, 20, 8, '#ffffff');
+  rim(ctx, '#2597a5', 4);
+};
+
+const both = (painter: Painter) => ({ side: painter, top: painter });
+
 const PAINTERS: Record<BlockType, { side: Painter; top: Painter }> = {
   grass: { side: grassSide, top: grassTop },
   wood: { side: planks, top: planks },
@@ -117,6 +340,26 @@ const PAINTERS: Record<BlockType, { side: Painter; top: Painter }> = {
   glass: { side: glass, top: glass },
   roof: { side: roofTiles, top: roofTiles },
   door: { side: door, top: doorTop },
+  red: both(plastic('#ea3d3d')),
+  yellow: both(plastic('#ffd22e')),
+  blue: both(plastic('#2f7fe0')),
+  pink: both(plastic('#ff7fb8')),
+  flower: both(flower),
+  leaves: both(leaves),
+  log: { side: logSide, top: logTop },
+  water: both(water),
+  stone: both(stone),
+  gold: both(gold),
+  banner: { side: banner, top: stone },
+  bookshelf: { side: bookshelf, top: planks },
+  chocolate: both(chocolate),
+  candycane: both(candycane),
+  cake: { side: cakeSide, top: cakeTop },
+  sprinkles: both(sprinkles),
+  rainbow: both(rainbow),
+  star: both(starNight),
+  lamp: both(lamp),
+  diamond: both(diamond),
 };
 
 export function paintFace(type: BlockType, face: 'side' | 'top'): HTMLCanvasElement {
@@ -128,10 +371,16 @@ export function paintFace(type: BlockType, face: 'side' | 'top'): HTMLCanvasElem
 
 const iconCache = new Map<BlockType, string>();
 
-/** Isometric cube icon drawn from the same faces as the 3D block. */
+/** Icon for buttons: an isometric cube, or the plant itself, drawn from the same faces as the 3D block. */
 export function blockIcon(type: BlockType): string {
   const cached = iconCache.get(type);
   if (cached) return cached;
+
+  const remember = (picture: HTMLCanvasElement) => {
+    const url = picture.toDataURL();
+    iconCache.set(type, url);
+    return url;
+  };
 
   const size = 128;
   const canvas = document.createElement('canvas');
@@ -143,6 +392,11 @@ export function blockIcon(type: BlockType): string {
   const midX = size / 2;
   const topY = 5;
   const side = paintFace(type, 'side');
+
+  if (traitsOf(type).isPlant) {
+    ctx.drawImage(side, 10, 6, 108, 108);
+    return remember(canvas);
+  }
 
   const drawFace = (
     image: HTMLCanvasElement,
@@ -161,7 +415,5 @@ export function blockIcon(type: BlockType): string {
   drawFace(side, [halfW, slope], [0, height], [midX - halfW, topY + slope], 0.06);
   drawFace(side, [halfW, -slope], [0, height], [midX, topY + slope * 2], 0.2);
 
-  const url = canvas.toDataURL();
-  iconCache.set(type, url);
-  return url;
+  return remember(canvas);
 }

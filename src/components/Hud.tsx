@@ -9,6 +9,7 @@ import { LearningRound } from './LearningRound';
 import { ModeToggle } from './ModeToggle';
 import { ParentGate } from './ParentGate';
 import { ParentPanel } from './ParentPanel';
+import { ShopPanel } from './ShopPanel';
 import { useWalkKeys } from './useWalkKeys';
 import { WalkModeButton } from './WalkModeButton';
 import { WalkPad } from './WalkPad';
@@ -29,6 +30,13 @@ export function Hud() {
   const closeParent = useCallback(() => setIsParentOpen(false), []);
   const [isChoosing, setIsChoosing] = useState(false);
   const closeBuilds = useCallback(() => setIsChoosing(false), []);
+  const [isShopping, setIsShopping] = useState(false);
+  const openShop = useCallback(() => setIsShopping(true), []);
+  const closeShop = useCallback(() => setIsShopping(false), []);
+  const earnFromShop = useCallback(() => {
+    setIsShopping(false);
+    setIsLearning(true);
+  }, []);
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -94,10 +102,11 @@ export function Hud() {
             {strings.earn}
           </button>
         </div>
-        <Hotbar />
+        <Hotbar onOpenShop={openShop} />
       </div>
       {isLearning && <LearningRound onClose={closeLearning} />}
       {isChoosing && <BuildsPanel onClose={closeBuilds} />}
+      {isShopping && <ShopPanel onClose={closeShop} onEarn={earnFromShop} />}
       {isParentOpen && <ParentPanel onClose={closeParent} />}
     </div>
   );

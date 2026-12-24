@@ -162,6 +162,19 @@ body {
   right: max(0.5rem, env(safe-area-inset-right));
 }
 
+.hotbar {
+  /* Also between the buttons, where touches would otherwise reach the canvas. */
+  pointer-events: auto;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  border-radius: 0.75rem;
+}
+
+.hotbar::-webkit-scrollbar {
+  display: none;
+}
+
 .hud .gate {
   touch-action: none;
 }

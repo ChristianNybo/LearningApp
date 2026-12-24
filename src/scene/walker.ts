@@ -1,3 +1,4 @@
+import { traitsOf } from '../blocks/catalog';
 import { GRID_SIZE, MAX_HEIGHT, toKey } from '../state/grid';
 import type { BlockMap } from '../types';
 
@@ -18,10 +19,10 @@ const DUCKED_EYE_HEIGHT = 0.8;
 /** How far outside the grid the child can walk, to see the build from the outside. */
 const OUTSIDE = 4;
 
-/** Doors can be walked through, so even a house with a single door block can be entered. */
+/** Doors, flowers and water can be walked through, so even a house with a single door block can be entered. */
 function isSolid(blocks: BlockMap, x: number, y: number, z: number) {
   const type = blocks[toKey({ x, y, z })];
-  return type !== undefined && type !== 'door';
+  return type !== undefined && !traitsOf(type).isPassable;
 }
 
 function columnsAround(x: number, z: number, radius: number): [number, number][] {
@@ -101,7 +102,10 @@ export function moveWalker(
 /** Eye height above the floor. Ducks under anything lower than two blocks, such as above a door. */
 export function eyeHeight(blocks: BlockMap, { x, z, floor }: Walker): number {
   const isLow = columnsAround(x, z, HEAD_RADIUS).some(
-    ([cx, cz]) => !isSolid(blocks, cx, floor, cz) && blocks[toKey({ x: cx, y: floor + 1, z: cz })] !== undefined,
+    ([cx, cz]) => {
+      const above = blocks[toKey({ x: cx, y: floor + 1, z: cz })];
+      return !isSolid(blocks, cx, floor, cz) && above !== undefined && !traitsOf(above).isPlant;
+    },
   );
   return isLow ? DUCKED_EYE_HEIGHT : EYE_HEIGHT;
 }

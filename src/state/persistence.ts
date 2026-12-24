@@ -1,4 +1,5 @@
 import { BLOCK_TYPES, type BlockMap, type BlockType, type Build, type GameSettings } from '../types';
+import { availableBlocks, PACK_IDS, type PackId } from '../blocks/catalog';
 import { currentBuilds, STARTING_BLOCKS, useGameStore } from './gameStore';
 import { fromKey, isInBounds, toKey } from './grid';
 import { parseSettings } from './settings';
@@ -16,6 +17,8 @@ export interface SaveState {
   inventory: number;
   selectedBlock: BlockType;
   settings: GameSettings;
+  /** Missing in saves from before the shop existed. */
+  ownedPacks: PackId[];
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -59,14 +62,18 @@ export function parseSave(text: string): SaveState | null {
   else return null;
   if (builds.length === 0) builds = [{ id: 1, blocks: {} }];
 
-  const { inventory, selectedBlock, currentBuildId } = data;
+  const { inventory, selectedBlock, currentBuildId, ownedPacks: saved } = data;
+  const ownedPacks = PACK_IDS.filter((id) => Array.isArray(saved) && saved.includes(id));
+  const settings = parseSettings(data.settings);
+  const canUse = isBlockType(selectedBlock) && availableBlocks(ownedPacks, settings.creativeMode).includes(selectedBlock);
   return {
     schemaVersion: 2,
     builds,
     currentBuildId: (builds.find(({ id }) => id === currentBuildId) ?? builds[0]!).id,
     inventory: Number.isSafeInteger(inventory) && (inventory as number) >= 0 ? (inventory as number) : STARTING_BLOCKS,
-    selectedBlock: isBlockType(selectedBlock) ? selectedBlock : 'grass',
-    settings: parseSettings(data.settings),
+    selectedBlock: canUse ? selectedBlock : 'grass',
+    settings,
+    ownedPacks,
   };
 }
 
@@ -85,6 +92,7 @@ export function serializeGame(): string {
     inventory: state.inventory,
     selectedBlock: state.selectedBlock,
     settings: state.settings,
+    ownedPacks: state.ownedPacks,
   };
   return JSON.stringify(save);
 }
@@ -135,7 +143,7 @@ export function startPersistence() {
     timer = undefined;
     saveGame(storage);
   };
-  const saved = ['blocks', 'builds', 'currentBuildId', 'inventory', 'selectedBlock', 'settings'] as const;
+  const saved = ['blocks', 'builds', 'currentBuildId', 'inventory', 'selectedBlock', 'settings', 'ownedPacks'] as const;
   useGameStore.subscribe((now, before) => {
     if (saved.every((key) => now[key] === before[key])) return;
     window.clearTimeout(timer);

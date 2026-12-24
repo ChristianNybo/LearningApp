@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { STARTER_BLOCKS } from '../blocks/catalog';
 import { blockIcon } from '../blocks/faces';
 import { createRound, REWARD_BLOCKS } from '../engine/challenges';
 import { useStrings, type Strings } from '../i18n';
 import { sfx } from '../services/sfx';
 import { speech } from '../services/speech';
 import { useGameStore } from '../state/gameStore';
-import { BLOCK_TYPES, type Challenge } from '../types';
+import type { Challenge } from '../types';
 import { CloseIcon, SpeakerIcon } from './icons';
 import { MathQuestion } from './MathQuestion';
 import { SpellingQuestion } from './SpellingQuestion';
@@ -125,7 +126,7 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
             {Array.from({ length: REWARD_BLOCKS }, (_, i) => (
               <img
                 key={i}
-                src={blockIcon(BLOCK_TYPES[i % BLOCK_TYPES.length]!)}
+                src={blockIcon(STARTER_BLOCKS[i % STARTER_BLOCKS.length]!)}
                 alt=""
                 className="drop size-14"
                 style={{ animationDelay: `${i * 90}ms` }}
