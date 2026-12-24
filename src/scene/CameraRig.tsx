@@ -1,6 +1,6 @@
 import { OrbitControls } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, type ComponentRef } from 'react';
 import { Spherical, Vector3, type PerspectiveCamera } from 'three';
 import { useViewStore } from '../state/viewStore';
 import { CAMERA_TARGET, computeHomeView } from './framing';
@@ -31,6 +31,7 @@ export function CameraRig() {
     () => computeHomeView(width, height, hudTop, hudBottom),
     [width, height, hudTop, hudBottom],
   );
+  const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const framedDistance = useRef<number | null>(null);
   const hasMoved = useRef(false);
   const flight = useRef<{ start: number; radius: number; polar: number; azimuth: number } | null>(null);
@@ -55,6 +56,12 @@ export function CameraRig() {
   useEffect(() => {
     if (handledRequest.current === homeRequests) return;
     handledRequest.current = homeRequests;
+    if (controls.current) {
+      // An update without damping drops leftover spin, which would otherwise pull the view off Home.
+      controls.current.enableDamping = false;
+      controls.current.update();
+      controls.current.enableDamping = true;
+    }
     const from = readCamera(camera);
     flight.current = { start: performance.now(), radius: from.radius, polar: from.phi, azimuth: from.theta };
     invalidate();
@@ -96,6 +103,7 @@ export function CameraRig() {
 
   return (
     <OrbitControls
+      ref={controls}
       target={TARGET}
       enablePan={false}
       dampingFactor={0.15}
