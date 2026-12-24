@@ -42,6 +42,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 
 **Parent menu**
 - [ ] A short press on the gear only shows a hint. Holding it for 3 seconds opens the menu.
+- [ ] *Færdig*, the X and a tap outside each close the menu, also after scrolling.
 - [ ] Difficulty changes apply from the next question round.
 - [ ] *Ubegrænsede* shows `∞`, and building no longer uses blocks.
 - [ ] *Ryd banen* asks first, then returns the placed blocks to the counter.

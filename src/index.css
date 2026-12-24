@@ -58,6 +58,8 @@ body {
 }
 
 .sheet {
+  /* The HUD around it lets touches through to the canvas. A dialog must not. */
+  pointer-events: auto;
   width: min(100% - 1rem, 30rem);
   max-height: calc(100% - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   margin: auto;
@@ -79,6 +81,30 @@ body {
 
 .sheet::backdrop {
   background: rgb(20 60 30 / 0.45);
+}
+
+/* Sized to the visible screen, clear of the notch, browser bars and home bar. */
+.parent-panel {
+  top: calc(env(safe-area-inset-top) + 1.5rem);
+  bottom: auto;
+  max-height: calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 3rem);
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 3rem);
+  margin-block: 0;
+  overflow: hidden;
+}
+
+.parent-panel[open] {
+  gap: 0.75rem;
+}
+
+.parent-settings {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  gap: 1rem;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
 }
 
 .question {

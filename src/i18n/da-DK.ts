@@ -40,6 +40,7 @@ export const daDK = {
     holdHint: 'For voksne: hold knappen nede i 3 sekunder',
     title: 'Til forældre',
     close: 'Luk forældremenu',
+    done: 'Færdig',
     math: 'Regning',
     maxNumber: 'Tal op til',
     operations: 'Opgaver',
