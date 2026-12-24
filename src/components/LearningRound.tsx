@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { blockIcon, BLOCK_TYPES } from '../blocks/faces';
+import { blockIcon } from '../blocks/faces';
 import { createRound, DEFAULT_SETTINGS, REWARD_BLOCKS } from '../engine/challenges';
 import { useStrings, type Strings } from '../i18n';
 import { sfx } from '../services/sfx';
 import { speech } from '../services/speech';
 import { useGameStore } from '../state/gameStore';
-import type { Challenge } from '../types';
+import { BLOCK_TYPES, type Challenge } from '../types';
 import { CloseIcon, SpeakerIcon } from './icons';
 import { MathQuestion } from './MathQuestion';
 import { SpellingQuestion } from './SpellingQuestion';

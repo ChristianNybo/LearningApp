@@ -8,10 +8,10 @@ import {
   SRGBColorSpace,
   type InstancedMesh,
 } from 'three';
-import { BLOCK_TYPES, paintFace } from '../blocks/faces';
+import { paintFace } from '../blocks/faces';
 import { fromKey } from '../state/grid';
 import { useGameStore } from '../state/gameStore';
-import type { BlockType, Coordinates } from '../types';
+import { BLOCK_TYPES, type BlockType, type Coordinates } from '../types';
 
 const geometry = new BoxGeometry(1, 1, 1);
 const matrix = new Matrix4();

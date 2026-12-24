@@ -1,8 +1,5 @@
 import type { BlockType } from '../types';
 
-/** Hotbar order. */
-export const BLOCK_TYPES: readonly BlockType[] = ['grass', 'wood', 'brick', 'glass', 'roof', 'door'];
-
 export const FACE_SIZE = 64;
 const S = FACE_SIZE;
 

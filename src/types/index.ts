@@ -1,5 +1,7 @@
 export type LocaleCode = 'da-DK' | 'en-US';
-export type BlockType = 'grass' | 'wood' | 'brick' | 'glass' | 'roof' | 'door';
+/** In hotbar order. */
+export const BLOCK_TYPES = ['grass', 'wood', 'brick', 'glass', 'roof', 'door'] as const;
+export type BlockType = (typeof BLOCK_TYPES)[number];
 export type InteractionMode = 'build' | 'break';
 
 /** Integer grid cell. The block fills the unit cube from (x, y, z) to (x+1, y+1, z+1). */

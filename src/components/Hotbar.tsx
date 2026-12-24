@@ -1,6 +1,7 @@
-import { BLOCK_TYPES, blockIcon } from '../blocks/faces';
+import { blockIcon } from '../blocks/faces';
 import { useStrings } from '../i18n';
 import { useGameStore } from '../state/gameStore';
+import { BLOCK_TYPES } from '../types';
 
 export function Hotbar() {
   const strings = useStrings();
