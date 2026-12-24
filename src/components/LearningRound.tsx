@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STARTER_BLOCKS } from '../blocks/catalog';
 import { blockIcon } from '../blocks/faces';
+import { questionText } from '../engine/questionText';
 import { createRound, REWARD_BLOCKS } from '../engine/round';
-import { useStrings, type Strings } from '../i18n';
+import { useStrings } from '../i18n';
 import { sfx } from '../services/sfx';
 import { speech } from '../services/speech';
 import { useGameStore } from '../state/gameStore';
@@ -20,29 +21,6 @@ const isMath = (challenge: Challenge): challenge is MathChallenge =>
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const pickOne = (items: string[]) => items[Math.floor(Math.random() * items.length)]!;
-
-function questionText(challenge: Challenge, strings: Strings): string {
-  switch (challenge.kind) {
-    case 'sum':
-      return (challenge.operator === '+' ? strings.addition : strings.subtraction)(challenge.a, challenge.b);
-    case 'missing-number':
-      return strings.missingNumber(challenge.known, challenge.total);
-    case 'sequence':
-      return strings.sequence;
-    case 'compare':
-      return challenge.wantsMost ? strings.most : strings.fewest;
-    case 'pattern':
-      return strings.pattern;
-    case 'find-letter':
-      return strings.findLetter(challenge.answer.toLowerCase());
-    case 'first-picture':
-      return strings.firstPicture(challenge.letter.toLowerCase());
-    case 'first-letter':
-      return strings.firstLetter(challenge.word.text.toLowerCase());
-    case 'full-word':
-      return strings.spellWord(challenge.word.text.toLowerCase());
-  }
-}
 
 export function LearningRound({ onClose }: { onClose: () => void }) {
   const strings = useStrings();

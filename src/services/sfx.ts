@@ -1,4 +1,4 @@
-/** Short synthesised cues, so there are no audio files to download. */
+/** Short synthesised cues, so they need no audio files. */
 
 let context: AudioContext | null = null;
 
@@ -6,10 +6,22 @@ let context: AudioContext | null = null;
 export function unlockSfx() {
   try {
     context ??= new AudioContext();
+    // Otherwise the silent switch on an iPhone also turns off the voice.
+    const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+    if (audioSession) audioSession.type = 'playback';
     if (context.state !== 'running') void context.resume().catch(() => {});
   } catch {
     // The game works without sound.
   }
+}
+
+/** The shared audio output, or null if the browser does not let it start within a moment. */
+export async function runningAudio(): Promise<AudioContext | null> {
+  unlockSfx();
+  for (let i = 0; i < 10 && context && context.state !== 'running'; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 50));
+  }
+  return context?.state === 'running' ? context : null;
 }
 
 interface Tone {

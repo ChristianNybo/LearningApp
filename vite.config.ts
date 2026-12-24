@@ -9,6 +9,11 @@ const pwa = () =>
     // A new version waits until the app is closed, so an update never interrupts a child mid-build.
     registerType: 'prompt',
     injectRegister: 'script-defer',
+    workbox: {
+      // The recorded voice is part of the offline game.
+      globPatterns: ['**/*.{js,css,html,png,webmanifest,bin}'],
+      maximumFileSizeToCacheInBytes: 12 * 1024 * 1024,
+    },
     includeAssets: ['apple-touch-icon.png'],
     manifest: {
       name: 'Byg med klodser',

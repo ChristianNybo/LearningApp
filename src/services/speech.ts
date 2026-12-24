@@ -1,6 +1,6 @@
 import type { LocaleCode } from '../types';
+import { createRecordedSpeech } from './recordedSpeech';
 
-/** Swap the implementation for cloud speech or recorded clips without touching the UI. */
 export interface SpeechService {
   /** Must run inside a tap, because mobile browsers keep speech silent until then. */
   unlock(): void;
@@ -62,4 +62,26 @@ function createWebSpeech(): SpeechService {
 
 const silentSpeech: SpeechService = { unlock() {}, speak: () => Promise.resolve(), cancel() {} };
 
-export const speech: SpeechService = 'speechSynthesis' in window ? createWebSpeech() : silentSpeech;
+/** Recorded clips, with the phone's own voice for anything that has not been recorded. */
+function createSpeech(): SpeechService {
+  const phone = 'speechSynthesis' in window ? createWebSpeech() : silentSpeech;
+  const recorded = createRecordedSpeech();
+  let turn = 0;
+  const cancel = () => {
+    turn++;
+    recorded.cancel();
+    phone.cancel();
+  };
+  return {
+    unlock: phone.unlock,
+    cancel,
+    async speak(text, locale) {
+      cancel();
+      const mine = turn;
+      const isDone = await recorded.speak(text, locale);
+      if (!isDone && mine === turn) await phone.speak(text, locale);
+    },
+  };
+}
+
+export const speech: SpeechService = createSpeech();

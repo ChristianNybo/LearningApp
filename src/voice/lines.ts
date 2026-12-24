@@ -1,0 +1,49 @@
+import { PACKS } from '../blocks/catalog';
+import { REWARD_BLOCKS } from '../engine/round';
+import type { Strings } from '../i18n';
+import { clipKey, sentencesOf } from './sentences';
+
+const MAX_NUMBER = 20;
+/** Wrong answers go up to three above the right one. */
+const MAX_CHOICE = MAX_NUMBER + 3;
+
+const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
+
+/** Every sentence the game can say, once each, by clip key. This is what gets recorded. */
+export function allSentences(strings: Strings): Map<string, string> {
+  const { shop } = strings;
+  const letters = strings.letters.map((letter) => letter.toLowerCase());
+  const words = strings.words.map(({ text }) => text.toLowerCase());
+  const highestPrice = Math.max(...PACKS.map(({ price }) => price));
+
+  const texts = [
+    ...letters.flatMap((letter) => [`${letter}.`, strings.findLetter(letter), strings.firstPicture(letter)]),
+    ...words.flatMap((word) => [`${word}.`, strings.firstLetter(word), strings.spellWord(word)]),
+    ...range(0, MAX_CHOICE).map((n) => `${n}.`),
+    ...strings.praise,
+    ...strings.retry,
+    strings.reward(REWARD_BLOCKS),
+    strings.outOfBlocks,
+    strings.sequence,
+    strings.most,
+    strings.fewest,
+    strings.pattern,
+    strings.builds.spoken,
+    shop.spoken,
+    ...PACKS.flatMap(({ id, price }) => [shop.offer(shop.packs[id], price), shop.bought(shop.packs[id])]),
+    ...range(1, highestPrice).flatMap((count) => PACKS.map(({ id }) => shop.missing(shop.packs[id], count))),
+    // Smallest numbers first, so that only the hardest sums are missing if recording stops early.
+    ...range(2, MAX_NUMBER).flatMap((total) =>
+      range(1, total - 1).flatMap((part) => [
+        strings.addition(part, total - part),
+        strings.subtraction(total, part),
+        ...(total > 2 ? [strings.missingNumber(part, total)] : []),
+      ]),
+    ),
+  ];
+  const sentences = new Map<string, string>();
+  for (const sentence of texts.flatMap(sentencesOf)) {
+    if (!sentences.has(clipKey(sentence))) sentences.set(clipKey(sentence), sentence);
+  }
+  return sentences;
+}

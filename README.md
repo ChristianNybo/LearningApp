@@ -57,6 +57,10 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] *Ubegrænsede* shows `∞`, and building no longer uses blocks.
 - [ ] *Ryd banen* asks first, then returns the placed blocks to the counter.
 
+**Voice**
+- [ ] The recorded Danish voice is used everywhere, also offline and with the iPhone's silent switch on.
+- [ ] Every letter is said clearly. `npm run voice -- --redo "g|t"` records letters again (see `tools/record-voice.mjs`).
+
 **Shop**
 - [ ] The pink button by the blocks opens the shop. Tapping a pack says its price, and buying takes a second tap.
 - [ ] A pack that is too expensive shows how close the child is, and leads to a question round.
