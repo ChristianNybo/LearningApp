@@ -1,9 +1,11 @@
 import { useId, useState } from 'react';
 import { useStrings } from '../i18n';
 import { useGameStore } from '../state/gameStore';
+import { MATH_KINDS, SPELLING_KINDS } from '../types';
 import { BackupSettings } from './BackupSettings';
 import { ConfirmBox } from './ConfirmBox';
 import { DeleteBuilds } from './DeleteBuilds';
+import { CheckIcon } from './icons';
 import { Panel } from './Panel';
 
 interface ChoiceProps<T> {
@@ -32,6 +34,51 @@ function Choice<T extends string | number | boolean>({ label, value, options, on
             {option.label}
           </button>
         ))}
+      </div>
+    </div>
+  );
+}
+
+interface SeveralProps<T extends string> {
+  label: string;
+  values: readonly T[];
+  options: readonly T[];
+  names: Record<T, string>;
+  onChange: (values: T[]) => void;
+}
+
+/** Any number of options, but always at least one. */
+function Several<T extends string>({ label, values, options, names, onChange }: SeveralProps<T>) {
+  const id = useId();
+  const toggle = (option: T) => {
+    const next = options.filter((item) => (item === option ? !values.includes(item) : values.includes(item)));
+    if (next.length > 0) onChange(next);
+  };
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span id={id} className="font-semibold text-slate-600">
+        {label}
+      </span>
+      <div role="group" aria-labelledby={id} className="grid grid-cols-2 gap-1.5">
+        {options.map((option) => {
+          const isOn = values.includes(option);
+          return (
+            <button
+              key={option}
+              type="button"
+              aria-pressed={isOn}
+              onClick={() => toggle(option)}
+              className={`flex min-h-11 items-center gap-2 rounded-xl border-2 px-2 text-left text-sm leading-tight font-bold ${isOn ? 'border-sky-700 bg-sky-50 text-sky-900' : 'border-slate-200 text-slate-600'}`}
+            >
+              <span
+                className={`grid size-5 shrink-0 place-items-center rounded-md [&_svg]:size-4 ${isOn ? 'bg-sky-700 text-white' : 'border-2 border-slate-300'}`}
+              >
+                {isOn && <CheckIcon />}
+              </span>
+              {names[option]}
+            </button>
+          );
+        })}
       </div>
     </div>
   );
@@ -78,6 +125,13 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
           ]}
           onChange={(allowSubtraction) => updateSettings({ math: { ...math, allowSubtraction } })}
         />
+        <Several
+          label={strings.kinds}
+          values={math.kinds}
+          options={MATH_KINDS}
+          names={strings.mathKinds}
+          onChange={(kinds) => updateSettings({ math: { ...math, kinds } })}
+        />
       </section>
 
       <section className="flex flex-col gap-3">
@@ -91,15 +145,12 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
           ]}
           onChange={(maxWordLength) => updateSettings({ spelling: { ...spelling, maxWordLength } })}
         />
-        <Choice
-          label={strings.spellingMode}
-          value={spelling.mode}
-          options={[
-            { value: 'missing-letter', label: strings.firstLetter },
-            { value: 'full-word', label: strings.fullWord },
-            { value: 'mixed', label: strings.mixed },
-          ]}
-          onChange={(mode) => updateSettings({ spelling: { ...spelling, mode } })}
+        <Several
+          label={strings.kinds}
+          values={spelling.kinds}
+          options={SPELLING_KINDS}
+          names={strings.spellingKinds}
+          onChange={(kinds) => updateSettings({ spelling: { ...spelling, kinds } })}
         />
       </section>
 

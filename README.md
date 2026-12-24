@@ -44,6 +44,9 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 **Earning blocks**
 - [ ] *Flere* opens two spoken questions, one in math and one in spelling. Solving both adds `8` blocks.
 - [ ] The voice is Danish and clear, and the speaker button repeats the question.
+- [ ] Tapping a letter always says its name, also in the finished word.
+- [ ] The kinds of question change from round to round, and the parent menu chooses which ones are asked.
+- [ ] After two wrong tries the right answer glows.
 - [ ] A wrong answer only fades out. The child can always try again or go back to building.
 - [ ] At `0` blocks the yellow button pulses and the voice says how to get more.
 

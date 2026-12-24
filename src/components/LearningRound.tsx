@@ -1,28 +1,44 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STARTER_BLOCKS } from '../blocks/catalog';
 import { blockIcon } from '../blocks/faces';
-import { createRound, REWARD_BLOCKS } from '../engine/challenges';
+import { createRound, REWARD_BLOCKS } from '../engine/round';
 import { useStrings, type Strings } from '../i18n';
 import { sfx } from '../services/sfx';
 import { speech } from '../services/speech';
 import { useGameStore } from '../state/gameStore';
-import type { Challenge } from '../types';
+import { MATH_KINDS, type Challenge, type MathChallenge } from '../types';
 import { CloseIcon, SpeakerIcon } from './icons';
 import { MathQuestion } from './MathQuestion';
 import { SpellingQuestion } from './SpellingQuestion';
 
-/** Remembered between rounds, so the next round asks something new. */
-let recentIds: string[] = [];
+/** Remembered between rounds, so the next ones ask something new. Newest last. */
+let recent: Challenge[] = [];
+const REMEMBERED = 8;
+
+const isMath = (challenge: Challenge): challenge is MathChallenge =>
+  (MATH_KINDS as readonly string[]).includes(challenge.kind);
 
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const pickOne = (items: string[]) => items[Math.floor(Math.random() * items.length)]!;
 
 function questionText(challenge: Challenge, strings: Strings): string {
   switch (challenge.kind) {
-    case 'math':
+    case 'sum':
       return (challenge.operator === '+' ? strings.addition : strings.subtraction)(challenge.a, challenge.b);
-    case 'missing-letter':
-      return strings.missingLetter(challenge.word.text.toLowerCase());
+    case 'missing-number':
+      return strings.missingNumber(challenge.known, challenge.total);
+    case 'sequence':
+      return strings.sequence;
+    case 'compare':
+      return challenge.wantsMost ? strings.most : strings.fewest;
+    case 'pattern':
+      return strings.pattern;
+    case 'find-letter':
+      return strings.findLetter(challenge.answer.toLowerCase());
+    case 'first-picture':
+      return strings.firstPicture(challenge.letter.toLowerCase());
+    case 'first-letter':
+      return strings.firstLetter(challenge.word.text.toLowerCase());
     case 'full-word':
       return strings.spellWord(challenge.word.text.toLowerCase());
   }
@@ -31,7 +47,7 @@ function questionText(challenge: Challenge, strings: Strings): string {
 export function LearningRound({ onClose }: { onClose: () => void }) {
   const strings = useStrings();
   const addBlocks = useGameStore((state) => state.addBlocks);
-  const [round] = useState(() => createRound(useGameStore.getState().settings, strings, recentIds));
+  const [round] = useState(() => createRound(useGameStore.getState().settings, strings, recent));
   const [index, setIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const isOpen = useRef(true);
@@ -41,7 +57,7 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     isOpen.current = true;
-    recentIds = round.map(({ id }) => id);
+    recent = [...recent.filter((old) => !round.includes(old)), ...round].slice(-REMEMBERED);
     if (!dialog.current?.open) dialog.current?.showModal();
     return () => {
       isOpen.current = false;
@@ -62,16 +78,21 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
     };
   }, [challenge, onClose, say, strings]);
 
-  const onWrong = useCallback(() => {
-    sfx.retry();
-    void say(pickOne(strings.retry));
-  }, [say, strings]);
+  /** Whatever was tapped is said first, so the child learns the letter or number either way. */
+  const onWrong = useCallback(
+    (spoken?: string) => {
+      sfx.retry();
+      const retry = pickOne(strings.retry);
+      void say(spoken ? `${spoken}. ${retry}` : retry);
+    },
+    [say, strings],
+  );
 
   const onSolved = useCallback(
-    async (word?: string) => {
+    async (spoken?: string) => {
       sfx.correct();
       const praise = pickOne(strings.praise);
-      await Promise.all([say(word ? `${word}! ${praise}` : praise), pause(1300)]);
+      await Promise.all([say(spoken ? `${spoken}! ${praise}` : praise), pause(1300)]);
       if (!isOpen.current) return;
       if (index === round.length - 1) addBlocks(REWARD_BLOCKS);
       setIndex(index + 1);
@@ -113,12 +134,12 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
         </button>
       </div>
 
-      {challenge?.kind === 'math' && (
-        <MathQuestion key={challenge.id} challenge={challenge} onWrong={onWrong} onSolved={onSolved} onSay={say} />
-      )}
-      {challenge && challenge.kind !== 'math' && (
-        <SpellingQuestion key={challenge.id} challenge={challenge} onWrong={onWrong} onSolved={onSolved} onSay={say} />
-      )}
+      {challenge &&
+        (isMath(challenge) ? (
+          <MathQuestion key={challenge.id} challenge={challenge} onWrong={onWrong} onSolved={onSolved} onSay={say} />
+        ) : (
+          <SpellingQuestion key={challenge.id} challenge={challenge} onWrong={onWrong} onSolved={onSolved} onSay={say} />
+        ))}
       {!challenge && (
         <button type="button" onClick={onClose} className="reward">
           <span className="text-7xl font-black text-green-700">+{REWARD_BLOCKS}</span>

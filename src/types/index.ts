@@ -28,12 +28,30 @@ export interface Build {
   blocks: BlockMap;
 }
 
-export type SpellingMode = 'missing-letter' | 'full-word' | 'mixed';
+export const MATH_KINDS = ['sum', 'missing-number', 'sequence', 'compare', 'pattern'] as const;
+export type MathKind = (typeof MATH_KINDS)[number];
+
+/** Easiest first. */
+export const SPELLING_KINDS = ['find-letter', 'first-picture', 'first-letter', 'full-word'] as const;
+export type SpellingKind = (typeof SPELLING_KINDS)[number];
+
+export interface MathSettings {
+  maxNumber: 5 | 10 | 20;
+  allowSubtraction: boolean;
+  /** Kinds of question to ask. Never empty. */
+  kinds: MathKind[];
+}
+
+export interface SpellingSettings {
+  /** 3 means words of 2-3 letters, 5 means words of 4-5 letters. */
+  maxWordLength: 3 | 5;
+  /** Kinds of question to ask. Never empty. */
+  kinds: SpellingKind[];
+}
 
 export interface LearningSettings {
-  math: { maxNumber: 5 | 10 | 20; allowSubtraction: boolean };
-  /** 3 means words of 2-3 letters, 5 means words of 4-5 letters. */
-  spelling: { maxWordLength: 3 | 5; mode: SpellingMode };
+  math: MathSettings;
+  spelling: SpellingSettings;
 }
 
 export type WalkPadSide = 'left' | 'right';
@@ -52,12 +70,12 @@ export interface Word {
 }
 
 interface ChallengeBase {
-  /** Identifies the question, so the same one is not asked twice in a row. */
+  /** Identifies the content, so the same number or word is not asked again too soon. */
   id: string;
 }
 
-export interface MathChallenge extends ChallengeBase {
-  kind: 'math';
+export interface SumChallenge extends ChallengeBase {
+  kind: 'sum';
   a: number;
   b: number;
   operator: '+' | '-';
@@ -66,8 +84,62 @@ export interface MathChallenge extends ChallengeBase {
   picture: string;
 }
 
-export interface MissingLetterChallenge extends ChallengeBase {
-  kind: 'missing-letter';
+export interface MissingNumberChallenge extends ChallengeBase {
+  kind: 'missing-number';
+  known: number;
+  total: number;
+  answer: number;
+  choices: number[];
+  picture: string;
+}
+
+export interface SequenceChallenge extends ChallengeBase {
+  kind: 'sequence';
+  numbers: number[];
+  /** Position of the hidden number. */
+  missing: number;
+  answer: number;
+  choices: number[];
+}
+
+export interface CompareChallenge extends ChallengeBase {
+  kind: 'compare';
+  counts: [number, number];
+  wantsMost: boolean;
+  /** Position of the right group. */
+  answer: number;
+  pictures: [string, string];
+}
+
+export interface PatternChallenge extends ChallengeBase {
+  kind: 'pattern';
+  shown: string[];
+  answer: string;
+  choices: string[];
+}
+
+export type MathChallenge =
+  | SumChallenge
+  | MissingNumberChallenge
+  | SequenceChallenge
+  | CompareChallenge
+  | PatternChallenge;
+
+export interface FindLetterChallenge extends ChallengeBase {
+  kind: 'find-letter';
+  answer: string;
+  choices: string[];
+}
+
+export interface FirstPictureChallenge extends ChallengeBase {
+  kind: 'first-picture';
+  letter: string;
+  answer: Word;
+  choices: Word[];
+}
+
+export interface FirstLetterChallenge extends ChallengeBase {
+  kind: 'first-letter';
   word: Word;
   answer: string;
   choices: string[];
@@ -80,4 +152,6 @@ export interface FullWordChallenge extends ChallengeBase {
   tiles: string[];
 }
 
-export type Challenge = MathChallenge | MissingLetterChallenge | FullWordChallenge;
+export type SpellingChallenge = FindLetterChallenge | FirstPictureChallenge | FirstLetterChallenge | FullWordChallenge;
+
+export type Challenge = MathChallenge | SpellingChallenge;

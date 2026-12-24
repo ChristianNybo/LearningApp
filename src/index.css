@@ -203,6 +203,11 @@ body {
   animation: beckon 1.2s ease-in-out infinite;
 }
 
+/* Points out the right answer after a few wrong tries. */
+.hint {
+  animation: beckon 1.2s ease-in-out infinite;
+}
+
 @keyframes drop {
   from {
     opacity: 0;
@@ -234,6 +239,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .nudge,
   .beckon,
+  .hint,
   .drop {
     animation: none;
   }

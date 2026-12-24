@@ -1,76 +1,178 @@
 import { useState } from 'react';
-import type { FullWordChallenge, MissingLetterChallenge } from '../types';
-import { ChoiceButton } from './ChoiceButton';
+import { useStrings } from '../i18n';
+import type { FirstLetterChallenge, FullWordChallenge, SpellingChallenge, Word } from '../types';
+import { ChoiceButton, Choices, TRIES_BEFORE_HINT } from './Choices';
+import { SpeakerIcon } from './icons';
+import type { QuestionProps } from './MathQuestion';
 
-interface Props {
-  challenge: MissingLetterChallenge | FullWordChallenge;
-  onWrong: () => void;
-  onSolved: (word: string) => void;
+/** Speech engines read a single small letter by its name. Some call a capital "stort S". */
+const sayable = (text: string) => text.toLowerCase();
+const letterOptions = (letters: string[]) => letters.map((letter) => ({ key: letter, label: letter, spoken: sayable(letter) }));
+
+function WordPicture({ word, onSay }: { word: Word; onSay: (text: string) => void }) {
+  return (
+    <button
+      type="button"
+      aria-label={sayable(word.text)}
+      onClick={() => onSay(sayable(word.text))}
+      className="mx-auto grid size-36 place-items-center rounded-3xl bg-sky-100 text-8xl active:scale-95"
+    >
+      {word.picture}
+    </button>
+  );
+}
+
+interface LetterBoxesProps {
+  word: string;
+  isShown: (index: number) => boolean;
+  /** The box to fill next, or null when the word is finished. */
+  next: number | null;
   onSay: (text: string) => void;
 }
 
-export function SpellingQuestion({ challenge, onWrong, onSolved, onSay }: Props) {
-  const { word } = challenge;
-  const isFullWord = challenge.kind === 'full-word';
-  const tiles = isFullWord ? challenge.tiles : challenge.choices;
-  const spoken = word.text.toLowerCase();
+/** The word in boxes. Letters that are showing can be tapped to hear them. */
+function LetterBoxes({ word, isShown, next, onSay }: LetterBoxesProps) {
+  return (
+    <div className="flex justify-center gap-2">
+      {[...word].map((letter, i) => (
+        <button
+          key={i}
+          type="button"
+          disabled={!isShown(i)}
+          onClick={() => onSay(sayable(letter))}
+          className={`grid h-16 max-w-14 min-w-0 flex-1 place-items-center rounded-xl border-4 text-4xl font-black ${i === next ? 'border-dashed border-amber-400 bg-amber-50' : next === null ? 'border-green-600 text-green-700' : 'border-slate-200'}`}
+        >
+          {isShown(i) ? letter : ''}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function FirstLetter({ challenge, onWrong, onSolved, onSay }: QuestionProps<FirstLetterChallenge>) {
+  const { word, answer, choices } = challenge;
+  const [isSolved, setIsSolved] = useState(false);
+  return (
+    <div className="question">
+      <WordPicture word={word} onSay={onSay} />
+      <div className="flex flex-col gap-4">
+        <LetterBoxes word={word.text} isShown={(i) => i > 0 || isSolved} next={isSolved ? null : 0} onSay={onSay} />
+        <Choices
+          options={letterOptions(choices)}
+          answer={answer}
+          onWrong={onWrong}
+          onSolved={(spoken) => {
+            setIsSolved(true);
+            onSolved(`${spoken}. ${sayable(word.text)}`);
+          }}
+        />
+      </div>
+    </div>
+  );
+}
+
+function FullWord({ challenge, onWrong, onSolved, onSay }: QuestionProps<FullWordChallenge>) {
+  const { word, tiles } = challenge;
   /** Tiles used correctly so far, by position. */
   const [used, setUsed] = useState<number[]>([]);
   /** Tiles that were wrong for the current letter. */
   const [wrong, setWrong] = useState<number[]>([]);
-
-  const needed = isFullWord ? word.text.length : 1;
-  const isSolved = used.length === needed;
+  const needed = word.text[used.length];
 
   const choose = (tile: number) => {
-    if (tiles[tile] !== word.text[used.length]) {
+    const spoken = sayable(tiles[tile]!);
+    if (tiles[tile] !== needed) {
       setWrong([...wrong, tile]);
-      onWrong();
+      onWrong(spoken);
       return;
     }
-    const next = [...used, tile];
-    setUsed(next);
+    setUsed([...used, tile]);
     setWrong([]);
-    if (next.length === needed) onSolved(spoken);
+    if (used.length + 1 === word.text.length) onSolved(`${spoken}. ${sayable(word.text)}`);
+    else onSay(spoken);
   };
 
   return (
     <div className="question">
-      <button
-        type="button"
-        aria-label={spoken}
-        onClick={() => onSay(spoken)}
-        className="mx-auto grid size-36 place-items-center rounded-3xl bg-sky-100 text-8xl active:scale-95"
-      >
-        {word.picture}
-      </button>
+      <WordPicture word={word} onSay={onSay} />
       <div className="flex flex-col gap-4">
-        <div className="flex justify-center gap-2">
-          {[...word.text].map((letter, i) => {
-            const isFilled = isFullWord ? i < used.length : i > 0 || isSolved;
-            const isNext = !isSolved && i === used.length;
+        <LetterBoxes
+          word={word.text}
+          isShown={(i) => i < used.length}
+          next={needed === undefined ? null : used.length}
+          onSay={onSay}
+        />
+        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
+          {tiles.map((letter, i) => {
+            const isHint = letter === needed && wrong.length >= TRIES_BEFORE_HINT;
             return (
-              <span
+              <ChoiceButton
                 key={i}
-                className={`grid h-16 max-w-14 min-w-0 flex-1 place-items-center rounded-xl border-4 text-4xl font-black ${isNext ? 'border-dashed border-amber-400 bg-amber-50' : isSolved ? 'border-green-600 text-green-700' : 'border-slate-200 text-slate-800'}`}
-              >
-                {isFilled ? letter : ''}
-              </span>
+                label={letter}
+                look={used.includes(i) ? 'correct' : wrong.includes(i) ? 'wrong' : isHint ? 'hint' : 'open'}
+                disabled={needed === undefined}
+                onClick={() => choose(i)}
+              />
             );
           })}
-        </div>
-        <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
-          {tiles.map((letter, i) => (
-            <ChoiceButton
-              key={i}
-              label={letter}
-              state={used.includes(i) ? 'correct' : wrong.includes(i) ? 'wrong' : 'open'}
-              disabled={isSolved}
-              onClick={() => choose(i)}
-            />
-          ))}
         </div>
       </div>
     </div>
   );
+}
+
+export function SpellingQuestion(props: QuestionProps<SpellingChallenge>) {
+  const strings = useStrings();
+  const { challenge, onWrong, onSolved, onSay } = props;
+
+  switch (challenge.kind) {
+    case 'first-letter':
+      return <FirstLetter {...props} challenge={challenge} />;
+    case 'full-word':
+      return <FullWord {...props} challenge={challenge} />;
+    case 'find-letter':
+      return (
+        <div className="question">
+          <button
+            type="button"
+            aria-label={strings.listen}
+            onClick={() => onSay(strings.findLetter(sayable(challenge.answer)))}
+            className="mx-auto grid size-32 place-items-center rounded-full bg-sky-100 text-sky-700 active:scale-95 [&_svg]:size-20"
+          >
+            <SpeakerIcon />
+          </button>
+          <Choices
+            options={letterOptions(challenge.choices)}
+            answer={challenge.answer}
+            onWrong={onWrong}
+            onSolved={onSolved}
+            buttonClass="h-20 text-5xl"
+          />
+        </div>
+      );
+    case 'first-picture':
+      return (
+        <div className="question">
+          <button
+            type="button"
+            onClick={() => onSay(sayable(challenge.letter))}
+            className="mx-auto grid size-32 place-items-center rounded-3xl bg-sky-100 text-8xl font-black text-sky-800 active:scale-95"
+          >
+            {challenge.letter}
+          </button>
+          <Choices
+            options={challenge.choices.map(({ text, picture }) => ({
+              key: text,
+              label: picture,
+              name: sayable(text),
+              spoken: sayable(text),
+            }))}
+            answer={challenge.answer.text}
+            onWrong={onWrong}
+            onSolved={(spoken) => onSolved(`${sayable(challenge.letter)}. ${spoken}`)}
+            buttonClass="h-20 text-5xl"
+          />
+        </div>
+      );
+  }
 }

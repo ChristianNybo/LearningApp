@@ -20,7 +20,7 @@ test('a saved game comes back exactly', () => {
   store.placeBlock({ x: 1, y: 0, z: 15 });
   store.placeBlock({ x: 1, y: 1, z: 15 });
   store.addBlocks(8);
-  store.updateSettings({ math: { maxNumber: 20, allowSubtraction: false } });
+  store.updateSettings({ math: { maxNumber: 20, allowSubtraction: false, kinds: ['sum'] } });
   saveGame(storage);
   reset();
   expect(loadGame(storage)).toBe(true);
@@ -28,7 +28,7 @@ test('a saved game comes back exactly', () => {
     blocks: { '1,0,15': 'brick', '1,1,15': 'brick' },
     inventory: STARTING_BLOCKS + 6,
     selectedBlock: 'brick',
-    settings: { ...DEFAULT_SETTINGS, math: { maxNumber: 20, allowSubtraction: false } },
+    settings: { ...DEFAULT_SETTINGS, math: { maxNumber: 20, allowSubtraction: false, kinds: ['sum'] } },
   });
 });
 
@@ -68,7 +68,7 @@ test('damaged settings fall back one by one', () => {
   const settings = { creativeMode: 'yes', math: { maxNumber: 1000, allowSubtraction: false }, spelling: null };
   expect(parseSave(JSON.stringify({ schemaVersion: 1, blocks: {}, settings }))?.settings).toEqual({
     ...DEFAULT_SETTINGS,
-    math: { maxNumber: 10, allowSubtraction: false },
+    math: { ...DEFAULT_SETTINGS.math, allowSubtraction: false },
   });
 });
 
@@ -112,6 +112,15 @@ test('bought packs are saved, and unknown ones are ignored', () => {
   expect(useGameStore.getState()).toMatchObject({ ownedPacks: ['garden'], selectedBlock: 'flower', inventory: 4 });
   const odd = { schemaVersion: 2, builds: [], ownedPacks: ['garden', 'yacht'], selectedBlock: 'gold' };
   expect(parseSave(JSON.stringify(odd))).toMatchObject({ ownedPacks: ['garden'], selectedBlock: 'grass' });
+});
+
+test('the older spelling choice is carried over', () => {
+  const kindsFor = (spelling: object) =>
+    parseSave(JSON.stringify({ schemaVersion: 2, builds: [], settings: { spelling } }))?.settings.spelling.kinds;
+  expect(kindsFor({ mode: 'missing-letter' })).toEqual(['first-letter']);
+  expect(kindsFor({ mode: 'mixed' })).toEqual(DEFAULT_SETTINGS.spelling.kinds);
+  expect(kindsFor({ mode: 'mixed', kinds: ['find-letter', 'juggling'] })).toEqual(['find-letter']);
+  expect(kindsFor({ kinds: [] })).toEqual(DEFAULT_SETTINGS.spelling.kinds);
 });
 
 test('blocked storage does not break the game', () => {
