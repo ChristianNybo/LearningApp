@@ -43,7 +43,7 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
   const [isConfirming, setIsConfirming] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   const pressedOutside = useRef(false);
-  const { math, spelling, creativeMode } = settings;
+  const { math, spelling, creativeMode, walkPad } = settings;
 
   const isOutside = ({ clientX, clientY }: MouseEvent) => {
     const { left, right, top, bottom } = dialog.current!.getBoundingClientRect();
@@ -121,6 +121,16 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
               { value: 'mixed', label: strings.mixed },
             ]}
             onChange={(mode) => updateSettings({ spelling: { ...spelling, mode } })}
+          />
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <h3 className="text-lg font-extrabold">{strings.controls}</h3>
+          <Choice
+            label={strings.walkPad}
+            value={walkPad}
+            options={(['left', 'right', 'hidden'] as const).map((value) => ({ value, label: strings[value] }))}
+            onChange={(value) => updateSettings({ walkPad: value })}
           />
         </section>
 

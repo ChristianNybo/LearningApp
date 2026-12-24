@@ -8,11 +8,14 @@ import { LearningRound } from './LearningRound';
 import { ModeToggle } from './ModeToggle';
 import { ParentGate } from './ParentGate';
 import { ParentPanel } from './ParentPanel';
+import { useWalkKeys } from './useWalkKeys';
+import { WalkPad } from './WalkPad';
 
 export function Hud() {
   const strings = useStrings();
   const inventory = useGameStore((state) => state.inventory);
   const isCreative = useGameStore((state) => state.settings.creativeMode);
+  const walkPad = useGameStore((state) => state.settings.walkPad);
   const nudges = useGameStore((state) => state.emptyPoolNudges);
   const requestHome = useViewStore((state) => state.requestHome);
   const setHudInsets = useViewStore((state) => state.setHudInsets);
@@ -23,6 +26,8 @@ export function Hud() {
   const closeParent = useCallback(() => setIsParentOpen(false), []);
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
+
+  useWalkKeys();
 
   // Tell the camera how much of the screen the bars cover.
   useLayoutEffect(() => {
@@ -60,8 +65,9 @@ export function Hud() {
       </div>
       <div
         ref={bottom}
-        className="hud-bottom flex flex-col items-center justify-center gap-2 landscape:flex-row landscape:gap-2"
+        className="hud-bottom relative flex flex-col items-center justify-center gap-2 landscape:flex-row landscape:gap-2"
       >
+        {walkPad !== 'hidden' && <WalkPad side={walkPad} />}
         <div className="flex shrink-0 items-center gap-2">
           <ModeToggle />
           <button

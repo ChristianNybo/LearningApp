@@ -140,6 +140,23 @@ body {
   box-shadow: 0 0 0 6px rgb(56 189 248 / 0.35);
 }
 
+.hud .walk-pad {
+  position: absolute;
+  bottom: 100%;
+  width: clamp(7.5rem, 34vmin, 9rem);
+  aspect-ratio: 1;
+  touch-action: none;
+  filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.2));
+}
+
+.walk-pad-left {
+  left: max(0.5rem, env(safe-area-inset-left));
+}
+
+.walk-pad-right {
+  right: max(0.5rem, env(safe-area-inset-right));
+}
+
 .hud .gate {
   touch-action: none;
 }

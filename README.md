@@ -34,6 +34,11 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] The house button brings the whole grid back into view.
 - [ ] Turning the phone keeps the build and reframes the view.
 
+**Walking**
+- [ ] Holding an arrow on the pad moves the view that way, and the thumb can slide between arrows. It stops at the edge of the grid.
+- [ ] Walking with one thumb while tapping or dragging with the other works, without stray blocks or jumps.
+- [ ] The house button returns to the starting view. The pad can be moved or hidden in the parent menu.
+
 **Earning blocks**
 - [ ] *Flere* opens two spoken questions, one in math and one in spelling. Solving both adds `8` blocks.
 - [ ] The voice is Danish and clear, and the speaker button repeats the question.
@@ -52,7 +57,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 
 **PC (mouse)**
 - [ ] A see-through ghost block shows where the next block lands, or which one will be removed.
-- [ ] Click places, drag rotates and the scroll wheel zooms.
+- [ ] Click places, drag rotates and the scroll wheel zooms. The arrow keys or WASD walk.
 
 ## Vision & Design Principles
 
