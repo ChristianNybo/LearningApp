@@ -6,15 +6,21 @@ import { Hotbar } from './Hotbar';
 import { BlockIcon, HomeIcon, PlusIcon } from './icons';
 import { LearningRound } from './LearningRound';
 import { ModeToggle } from './ModeToggle';
+import { ParentGate } from './ParentGate';
+import { ParentPanel } from './ParentPanel';
 
 export function Hud() {
   const strings = useStrings();
   const inventory = useGameStore((state) => state.inventory);
+  const isCreative = useGameStore((state) => state.settings.creativeMode);
   const nudges = useGameStore((state) => state.emptyPoolNudges);
   const requestHome = useViewStore((state) => state.requestHome);
   const setHudInsets = useViewStore((state) => state.setHudInsets);
   const [isLearning, setIsLearning] = useState(false);
   const closeLearning = useCallback(() => setIsLearning(false), []);
+  const [isParentOpen, setIsParentOpen] = useState(false);
+  const openParent = useCallback(() => setIsParentOpen(true), []);
+  const closeParent = useCallback(() => setIsParentOpen(false), []);
   const top = useRef<HTMLDivElement>(null);
   const bottom = useRef<HTMLDivElement>(null);
 
@@ -34,20 +40,23 @@ export function Hud() {
         <div
           key={nudges}
           role="status"
-          aria-label={strings.blocksLeft(inventory)}
+          aria-label={isCreative ? strings.unlimitedBlocks : strings.blocksLeft(inventory)}
           className={`flex h-12 items-center gap-2 rounded-full bg-white/90 px-4 text-2xl font-extrabold text-amber-700 tabular-nums shadow-md ${nudges > 0 ? 'nudge' : ''}`}
         >
           <BlockIcon />
-          <span aria-hidden>{inventory}</span>
+          <span aria-hidden>{isCreative ? '∞' : inventory}</span>
         </div>
-        <button
-          type="button"
-          aria-label={strings.home}
-          onClick={requestHome}
-          className="grid size-12 place-items-center rounded-full bg-white/90 text-sky-700 shadow-md active:scale-95"
-        >
-          <HomeIcon />
-        </button>
+        <div className="flex gap-2">
+          <ParentGate onOpen={openParent} />
+          <button
+            type="button"
+            aria-label={strings.home}
+            onClick={requestHome}
+            className="grid size-12 place-items-center rounded-full bg-white/90 text-sky-700 shadow-md active:scale-95"
+          >
+            <HomeIcon />
+          </button>
+        </div>
       </div>
       <div
         ref={bottom}
@@ -59,7 +68,7 @@ export function Hud() {
             type="button"
             aria-label={strings.earnLabel}
             onClick={() => setIsLearning(true)}
-            className={`flex h-14 items-center gap-1 rounded-2xl bg-amber-300 px-3 text-lg font-extrabold text-amber-950 shadow-md active:scale-95 ${inventory === 0 ? 'beckon' : ''}`}
+            className={`flex h-14 items-center gap-1 rounded-2xl bg-amber-300 px-3 text-lg font-extrabold text-amber-950 shadow-md active:scale-95 ${inventory === 0 && !isCreative ? 'beckon' : ''}`}
           >
             <PlusIcon />
             {strings.earn}
@@ -68,6 +77,7 @@ export function Hud() {
         <Hotbar />
       </div>
       {isLearning && <LearningRound onClose={closeLearning} />}
+      {isParentOpen && <ParentPanel onClose={closeParent} />}
     </div>
   );
 }

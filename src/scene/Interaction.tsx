@@ -105,8 +105,8 @@ export function Interaction() {
   useFrame(() => {
     if (!ghost.current || !pulse.current) return;
 
-    const { mode, inventory } = useGameStore.getState();
-    const canAct = mode === 'break' || inventory > 0;
+    const { mode, inventory, settings } = useGameStore.getState();
+    const canAct = mode === 'break' || settings.creativeMode || inventory > 0;
     const at = hover.current && canAct ? targetAt(hover.current.x, hover.current.y) : null;
     if (at) showAt(ghost.current, at, mode, mode === 'build' ? 0.98 : 1.04, 0.5);
     else ghost.current.visible = false;

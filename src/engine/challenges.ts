@@ -9,12 +9,6 @@ import type {
 
 export const REWARD_BLOCKS = 8;
 
-/** The parent settings panel in Milestone 3 will make these adjustable. */
-export const DEFAULT_SETTINGS: LearningSettings = {
-  math: { maxNumber: 10, allowSubtraction: true },
-  spelling: { maxWordLength: 3, modes: ['missing-letter', 'full-word'] },
-};
-
 /** The language-specific material that spelling questions are made from. */
 export interface SpellingContent {
   words: Word[];
@@ -90,15 +84,16 @@ function createFullWord(word: Word, random: Random): FullWordChallenge {
 }
 
 export function createSpelling(
-  { maxWordLength, modes }: LearningSettings['spelling'],
+  { maxWordLength, mode }: LearningSettings['spelling'],
   content: SpellingContent,
   random: Random,
 ): MissingLetterChallenge | FullWordChallenge {
   const word = pick(
     random,
-    content.words.filter(({ text }) => text.length <= maxWordLength),
+    content.words.filter(({ text }) => text.length <= maxWordLength && text.length > maxWordLength - 2),
   );
-  return pick(random, modes) === 'full-word'
+  const isFullWord = mode === 'mixed' ? random() < 0.5 : mode === 'full-word';
+  return isFullWord
     ? createFullWord(word, random)
     : createMissingLetter(word, content, random);
 }

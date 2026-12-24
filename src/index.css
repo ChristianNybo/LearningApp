@@ -57,7 +57,7 @@ body {
     max(0.5rem, env(safe-area-inset-left));
 }
 
-.learning {
+.sheet {
   width: min(100% - 1rem, 30rem);
   max-height: calc(100% - 1rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
   margin: auto;
@@ -71,13 +71,13 @@ body {
   box-shadow: 0 1rem 3rem rgb(0 0 0 / 0.25);
 }
 
-.learning[open] {
+.sheet[open] {
   display: flex;
   flex-direction: column;
   gap: 1rem;
 }
 
-.learning::backdrop {
+.sheet::backdrop {
   background: rgb(20 60 30 / 0.45);
 }
 
@@ -96,7 +96,7 @@ body {
 
 /* On a phone held sideways the picture sits beside the answers. */
 @media (orientation: landscape) and (max-height: 560px) {
-  .learning {
+  .sheet {
     width: min(100% - 1rem - env(safe-area-inset-left) - env(safe-area-inset-right), 44rem);
   }
 
@@ -112,6 +112,23 @@ body {
 
 .glow {
   box-shadow: 0 0 0 6px rgb(56 189 248 / 0.35);
+}
+
+.hud .gate {
+  touch-action: none;
+}
+
+.hold-ring {
+  fill: none;
+  stroke: #0369a1;
+  stroke-width: 5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset linear;
+}
+
+.hold-ring.holding {
+  stroke-dashoffset: 0;
 }
 
 @keyframes beckon {

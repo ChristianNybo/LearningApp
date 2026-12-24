@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { blockIcon } from '../blocks/faces';
-import { createRound, DEFAULT_SETTINGS, REWARD_BLOCKS } from '../engine/challenges';
+import { createRound, REWARD_BLOCKS } from '../engine/challenges';
 import { useStrings, type Strings } from '../i18n';
 import { sfx } from '../services/sfx';
 import { speech } from '../services/speech';
@@ -30,7 +30,7 @@ function questionText(challenge: Challenge, strings: Strings): string {
 export function LearningRound({ onClose }: { onClose: () => void }) {
   const strings = useStrings();
   const addBlocks = useGameStore((state) => state.addBlocks);
-  const [round] = useState(() => createRound(DEFAULT_SETTINGS, strings, recentIds));
+  const [round] = useState(() => createRound(useGameStore.getState().settings, strings, recentIds));
   const [index, setIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const isOpen = useRef(true);
@@ -79,7 +79,7 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
   );
 
   return (
-    <dialog ref={dialog} onCancel={onClose} onClose={onClose} aria-label={strings.earnLabel} className="learning">
+    <dialog ref={dialog} onCancel={onClose} onClose={onClose} aria-label={strings.earnLabel} className="sheet">
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"

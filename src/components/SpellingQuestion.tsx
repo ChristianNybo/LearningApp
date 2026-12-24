@@ -52,7 +52,7 @@ export function SpellingQuestion({ challenge, onWrong, onSolved, onSay }: Props)
             return (
               <span
                 key={i}
-                className={`grid h-16 w-14 place-items-center rounded-xl border-4 text-4xl font-black ${isNext ? 'border-dashed border-amber-400 bg-amber-50' : isSolved ? 'border-green-600 text-green-700' : 'border-slate-200 text-slate-800'}`}
+                className={`grid h-16 max-w-14 min-w-0 flex-1 place-items-center rounded-xl border-4 text-4xl font-black ${isNext ? 'border-dashed border-amber-400 bg-amber-50' : isSolved ? 'border-green-600 text-green-700' : 'border-slate-200 text-slate-800'}`}
               >
                 {isFilled ? letter : ''}
               </span>

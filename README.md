@@ -12,7 +12,7 @@ An interactive, kid-friendly 3D web application for 5-to-6-year-old children (Pr
 
 **Play:** https://christiannybo.github.io/LearningApp/ (choose *Add to Home Screen* to install it and play offline)
 
-**Status:** Milestones 1 (core sandbox) and 2 (audio and learning loop) are built, plus auto-save from Milestone 3. Every push to `main` is tested and deployed to GitHub Pages; an installed app picks up the new version the next time it is closed and reopened. Requires Node.js 22 or newer.
+**Status:** Milestones 1 (core sandbox) and 2 (audio and learning loop) are built. From Milestone 3, auto-save and the parent menu are built; the language switcher is not. Every push to `main` is tested and deployed to GitHub Pages; an installed app picks up the new version the next time it is closed and reopened. Requires Node.js 22 or newer.
 
 ```bash
 npm install
@@ -40,8 +40,14 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] A wrong answer only fades out. The child can always try again or go back to building.
 - [ ] At `0` blocks the yellow button pulses and the voice says how to get more.
 
+**Parent menu**
+- [ ] A short press on the gear only shows a hint. Holding it for 3 seconds opens the menu.
+- [ ] Difficulty changes apply from the next question round.
+- [ ] *Ubegrænsede* shows `∞`, and building no longer uses blocks.
+- [ ] *Ryd banen* asks first, then returns the placed blocks to the counter.
+
 **Saving**
-- [ ] Closing and reopening the game brings back the build, the block count and the chosen block type.
+- [ ] Closing and reopening the game brings back the build, the block count, the chosen block type and the parent settings.
 
 **PC (mouse)**
 - [ ] A see-through ghost block shows where the next block lands, or which one will be removed.

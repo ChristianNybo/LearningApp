@@ -16,6 +16,9 @@ export function MathQuestion({ challenge, onWrong, onSolved, onSay }: Props) {
   /** Pictures the child has tapped, in counting order. */
   const [counted, setCounted] = useState<number[]>([]);
 
+  // Smaller pictures when there are many, so that the question still fits on a small phone.
+  const pictureSize = (operator === '+' ? answer : a) > 10 ? 'size-9 text-2xl' : 'size-11 text-3xl';
+
   const choose = (choice: number) => {
     if (choice === answer) {
       setIsSolved(true);
@@ -47,7 +50,7 @@ export function MathQuestion({ challenge, onWrong, onSolved, onSay }: Props) {
             aria-label={picture}
             disabled={isTakenAway}
             onClick={() => count(item)}
-            className={`relative grid size-11 place-items-center rounded-xl text-3xl ${number ? 'bg-sky-100' : ''}`}
+            className={`relative grid place-items-center rounded-xl ${pictureSize} ${number ? 'bg-sky-100' : ''}`}
           >
             <span className={isTakenAway ? 'opacity-30 grayscale' : ''}>{picture}</span>
             {isTakenAway && <span className="absolute h-1 w-10 -rotate-45 rounded bg-slate-500" />}

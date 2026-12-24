@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import { daDK } from '../i18n/da-DK';
-import { createMath, createRound, createSpelling, DEFAULT_SETTINGS } from './challenges';
+import { DEFAULT_SETTINGS } from '../state/settings';
+import { createMath, createRound, createSpelling } from './challenges';
 
 const many = <T,>(create: () => T) => Array.from({ length: 2000 }, create);
 
@@ -32,6 +33,13 @@ test('spelling questions are solvable and fair', () => {
       if (q.answer === 'B') expect(q.choices).not.toContain('P');
     }
   }
+});
+
+test('word length and question type follow the settings', () => {
+  const long = many(() => createSpelling({ maxWordLength: 5, mode: 'full-word' }, daDK, Math.random));
+  expect(long.every((q) => q.kind === 'full-word' && q.word.text.length >= 4 && q.word.text.length <= 5)).toBe(true);
+  const short = many(() => createSpelling({ maxWordLength: 3, mode: 'missing-letter' }, daDK, Math.random));
+  expect(short.every((q) => q.kind === 'missing-letter' && q.word.text.length <= 3)).toBe(true);
 });
 
 test('a round has one question of each subject and avoids recent ones', () => {

@@ -41,3 +41,20 @@ test('choosing a block leaves break mode', () => {
   store().selectBlock('door');
   expect(store().mode).toBe('build');
 });
+
+test('creative mode neither spends nor refunds, even with an empty pool', () => {
+  useGameStore.setState({ inventory: 0 });
+  store().updateSettings({ creativeMode: true });
+  expect(store().placeBlock({ x: 2, y: 0, z: 2 })).toBe(true);
+  expect(store().inventory).toBe(0);
+  expect(store().breakBlock({ x: 2, y: 0, z: 2 })).toBe(true);
+  expect(store().inventory).toBe(0);
+});
+
+test('clearing the world returns every block to the pool', () => {
+  store().placeBlock({ x: 0, y: 0, z: 0 });
+  store().placeBlock({ x: 1, y: 0, z: 0 });
+  store().clearWorld();
+  expect(store().blocks).toEqual({});
+  expect(store().inventory).toBe(STARTING_BLOCKS);
+});

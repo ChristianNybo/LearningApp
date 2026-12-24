@@ -1,6 +1,7 @@
-import { BLOCK_TYPES, type BlockMap, type BlockType } from '../types';
+import { BLOCK_TYPES, type BlockMap, type BlockType, type GameSettings } from '../types';
 import { STARTING_BLOCKS, useGameStore } from './gameStore';
 import { fromKey, isInBounds, toKey } from './grid';
+import { parseSettings } from './settings';
 
 export const SAVE_KEY = 'learning-app:save';
 /** An unreadable save is moved here instead of being overwritten, so it can still be rescued. */
@@ -12,6 +13,8 @@ export interface SaveStateV1 {
   blocks: BlockMap;
   inventory: number;
   selectedBlock: BlockType;
+  /** Missing in saves from before the parent settings existed. */
+  settings: GameSettings;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -41,6 +44,7 @@ export function parseSave(text: string): SaveStateV1 | null {
     blocks,
     inventory: Number.isSafeInteger(inventory) && (inventory as number) >= 0 ? (inventory as number) : STARTING_BLOCKS,
     selectedBlock: isBlockType(selectedBlock) ? selectedBlock : 'grass',
+    settings: parseSettings(data.settings),
   };
 }
 
@@ -54,8 +58,8 @@ export function loadGame(storage: Storage): boolean {
       storage.setItem(BACKUP_KEY, text);
       return false;
     }
-    const { blocks, inventory, selectedBlock } = save;
-    useGameStore.setState({ blocks, inventory, selectedBlock });
+    const { schemaVersion: _version, ...state } = save;
+    useGameStore.setState(state);
     return true;
   } catch {
     return false;
@@ -63,8 +67,8 @@ export function loadGame(storage: Storage): boolean {
 }
 
 export function saveGame(storage: Storage) {
-  const { blocks, inventory, selectedBlock } = useGameStore.getState();
-  const save: SaveStateV1 = { schemaVersion: 1, blocks, inventory, selectedBlock };
+  const { blocks, inventory, selectedBlock, settings } = useGameStore.getState();
+  const save: SaveStateV1 = { schemaVersion: 1, blocks, inventory, selectedBlock, settings };
   try {
     storage.setItem(SAVE_KEY, JSON.stringify(save));
   } catch {
@@ -93,7 +97,8 @@ export function startPersistence() {
     if (
       now.blocks === before.blocks &&
       now.inventory === before.inventory &&
-      now.selectedBlock === before.selectedBlock
+      now.selectedBlock === before.selectedBlock &&
+      now.settings === before.settings
     ) {
       return;
     }

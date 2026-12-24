@@ -43,3 +43,11 @@ export const SpeakerIcon = () => (
     <path d="M4 9.5v5h3.5L13 19V5L7.5 9.5zM16.5 9a4.5 4.5 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" />
   </svg>
 );
+
+export const GearIcon = () => (
+  <svg {...props} className="size-7">
+    <circle cx="12" cy="12" r="3.2" />
+    <circle cx="12" cy="12" r="6.6" />
+    <path d="M12 2.6v2.8M12 18.6v2.8M2.6 12h2.8M18.6 12h2.8M5.4 5.4l1.9 1.9M16.7 16.7l1.9 1.9M5.4 18.6l1.9-1.9M16.7 7.3l1.9-1.9" />
+  </svg>
+);

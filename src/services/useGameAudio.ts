@@ -16,10 +16,10 @@ export function useGameAudio() {
 
     const unsubscribe = useGameStore.subscribe((now, before) => {
       if (now.blocks !== before.blocks) {
-        if (now.inventory < before.inventory) sfx.place();
+        if (Object.keys(now.blocks).length > Object.keys(before.blocks).length) sfx.place();
         else sfx.break();
       }
-      const justRanOut = now.inventory === 0 && before.inventory > 0;
+      const justRanOut = !now.settings.creativeMode && now.inventory === 0 && before.inventory > 0;
       if (justRanOut || now.emptyPoolNudges !== before.emptyPoolNudges) {
         const strings = getStrings();
         void speech.speak(strings.outOfBlocks, strings.locale);

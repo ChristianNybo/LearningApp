@@ -14,11 +14,17 @@ export interface Coordinates {
 /** Placed blocks keyed by "x,y,z". */
 export type BlockMap = Record<string, BlockType>;
 
-export type SpellingMode = 'missing-letter' | 'full-word';
+export type SpellingMode = 'missing-letter' | 'full-word' | 'mixed';
 
 export interface LearningSettings {
   math: { maxNumber: 5 | 10 | 20; allowSubtraction: boolean };
-  spelling: { maxWordLength: 3 | 5; modes: SpellingMode[] };
+  /** 3 means words of 2-3 letters, 5 means words of 4-5 letters. */
+  spelling: { maxWordLength: 3 | 5; mode: SpellingMode };
+}
+
+export interface GameSettings extends LearningSettings {
+  /** Unlimited blocks: building spends nothing and breaking refunds nothing. */
+  creativeMode: boolean;
 }
 
 export interface Word {
