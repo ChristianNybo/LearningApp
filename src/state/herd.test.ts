@@ -36,18 +36,21 @@ test('animals see most of their enclosure, but never get out or into each other'
   for (const seed of [1, 2, 3]) {
     const blocks: BlockMap = { ...ring('woodfence', 2, 11), '6,0,11': 'gate', '4,0,4': 'pig', '9,0,9': 'lion', '6,0,7': 'elephant', '4,0,9': 'rock' };
     const visited = new Set<string>();
+    // Collected, because calling `expect` for every cell takes longer than the walk itself.
+    const wrong: string[] = [];
     run(blocks, seed, 20, (now) => {
       const taken = new Set<string>();
-      expect(Object.keys(now)).toHaveLength(Object.keys(blocks).length);
+      if (Object.keys(now).length !== Object.keys(blocks).length) wrong.push('something is missing');
       for (const [key, block] of spots(now)) {
         for (const cell of cellsOf(typeOf(block), Number(block.split(':')[1] ?? 0) as 0, fromKey(key))) {
-          expect(cell.x > 2 && cell.x < 11 && cell.z > 2 && cell.z < 11).toBe(true);
-          expect(taken.has(toKey(cell)) || toKey(cell) === '4,0,9').toBe(false);
+          if (cell.x <= 2 || cell.x >= 11 || cell.z <= 2 || cell.z >= 11) wrong.push(`${block} got out at ${key}`);
+          if (taken.has(toKey(cell)) || toKey(cell) === '4,0,9') wrong.push(`${block} is inside something at ${key}`);
           taken.add(toKey(cell));
           visited.add(`${cell.x},${cell.z}`);
         }
       }
     });
+    expect(wrong).toEqual([]);
     expect(visited.size).toBeGreaterThan(50);
   }
 });
@@ -136,6 +139,7 @@ test('nothing is lost or doubled when a child builds among many animals', () => 
   const pick = <T,>(list: readonly T[]) => list[Math.floor(random() * list.length)]!;
   store().addBlocks(5000);
   const total = store().inventory;
+  const wrong: string[] = [];
   let now = 0;
   for (let i = 0; i < 1500; i++) {
     const at = { x: Math.floor(random() * 16), y: Math.floor(random() * 2), z: Math.floor(random() * 16) };
@@ -158,10 +162,11 @@ test('nothing is lost or doubled when a child builds among many animals', () => 
       expect(Object.keys(map)).toHaveLength(Object.keys(blocks).length);
       for (const [key, block] of Object.entries(map)) {
         for (const cell of cellsOf(typeOf(block), Number(block.split(':')[1] ?? 0) as 0, fromKey(key))) {
-          expect(taken.has(toKey(cell)), `${i}: ${block} at ${key}`).toBe(false);
+          if (taken.has(toKey(cell))) wrong.push(`${i}: ${block} at ${key}`);
           taken.add(toKey(cell));
         }
       }
     }
   }
-});
+  expect(wrong).toEqual([]);
+}, 20_000);
