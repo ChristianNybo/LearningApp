@@ -41,3 +41,16 @@ test('rays that miss the world return null', () => {
   expect(pickVoxel({ x: 40, y: 30, z: 40 }, down, {})).toBeNull();
   expect(pickVoxel({ x: 8, y: 5, z: 40 }, { x: 0, y: 1, z: -0.1 }, {})).toBeNull();
 });
+
+test('tapping a slope builds on top of it', () => {
+  const slope = { '8,0,5': 'roofslope' } as const;
+  expect(pickVoxel({ x: 8.5, y: 30, z: 5.5 }, down, slope)).toEqual({ block: { x: 8, y: 0, z: 5 }, place: { x: 8, y: 1, z: 5 } });
+});
+
+test('taps go through the empty air above a slope', () => {
+  // Skims over the low side, sideways, and hits the block behind.
+  const world = { '8,0,5': 'roofslope', '6,0,5': 'wood' } as const;
+  const west = { x: -1, y: 0, z: 0 };
+  expect(pickVoxel({ x: 40, y: 0.6, z: 5.9 }, west, world)?.block).toEqual({ x: 6, y: 0, z: 5 });
+  expect(pickVoxel({ x: 40, y: 0.6, z: 5.1 }, west, world)?.block).toEqual({ x: 8, y: 0, z: 5 });
+});

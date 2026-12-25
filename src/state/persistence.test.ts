@@ -123,6 +123,12 @@ test('the older spelling choice is carried over', () => {
   expect(kindsFor({ kinds: [] })).toEqual(DEFAULT_SETTINGS.spelling.kinds);
 });
 
+test('turned blocks keep their direction, and impossible turns are skipped', () => {
+  const blocks = { '1,0,1': 'woodstairs:3', '2,0,1': 'redslope', '3,0,1': 'wood:1', '4,0,1': 'woodstairs:4', '5,0,1': 'woodstairs:' };
+  const save = parseSave(JSON.stringify({ schemaVersion: 2, builds: [{ id: 1, blocks }] }));
+  expect(save?.builds[0]?.blocks).toEqual({ '1,0,1': 'woodstairs:3', '2,0,1': 'redslope' });
+});
+
 test('blocked storage does not break the game', () => {
   const blocked = {
     getItem: () => { throw new Error('blocked'); },

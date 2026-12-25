@@ -16,9 +16,16 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { traitsOf } from '../blocks/catalog';
 import { paintFace } from '../blocks/faces';
+import { turnOf, typeOf } from '../blocks/placed';
+import type { Shape } from '../blocks/shapes';
 import { fromKey } from '../state/grid';
 import { useGameStore } from '../state/gameStore';
-import type { BlockType, Coordinates } from '../types';
+import type { BlockType, Coordinates, Turn } from '../types';
+import { createShapeGeometry } from './shapeGeometry';
+
+interface Cell extends Coordinates {
+  turn: Turn;
+}
 
 const cube = new BoxGeometry(1, 1, 1);
 /** Two upright pictures that cross in the middle of the cell. */
@@ -26,6 +33,10 @@ const plant = mergeGeometries([
   new PlaneGeometry(1, 1).rotateY(Math.PI / 4),
   new PlaneGeometry(1, 1).rotateY(-Math.PI / 4),
 ]);
+const shapes: Record<Shape, BufferGeometry> = {
+  slope: createShapeGeometry('slope'),
+  stairs: createShapeGeometry('stairs'),
+};
 const matrix = new Matrix4();
 
 interface Look {
@@ -34,7 +45,7 @@ interface Look {
 }
 
 function createLook(type: BlockType): Look {
-  const { isPlant, isSeeThrough, isGlowing } = traitsOf(type);
+  const { isPlant, isSeeThrough, isGlowing, shape } = traitsOf(type);
   const texture = (face: 'side' | 'top') => {
     const map = new CanvasTexture(paintFace(type, face));
     map.colorSpace = SRGBColorSpace;
@@ -50,6 +61,7 @@ function createLook(type: BlockType): Look {
   };
   const side = solid('side');
   const top = solid('top');
+  if (shape) return { geometry: shapes[shape], material: [side, top] };
   // BoxGeometry face order: +x, -x, +y, -y, +z, -z.
   return { geometry: cube, material: [side, side, top, top, side, side] };
 }
@@ -61,7 +73,7 @@ function lookOf(type: BlockType) {
   return looks.get(type)!;
 }
 
-function BlockInstances({ type, cells }: { type: BlockType; cells: Coordinates[] }) {
+function BlockInstances({ type, cells }: { type: BlockType; cells: Cell[] }) {
   const mesh = useRef<InstancedMesh>(null);
   const invalidate = useThree((state) => state.invalidate);
   const { geometry, material } = lookOf(type);
@@ -70,8 +82,9 @@ function BlockInstances({ type, cells }: { type: BlockType; cells: Coordinates[]
 
   useLayoutEffect(() => {
     if (!mesh.current) return;
-    cells.forEach(({ x, y, z }, index) => {
-      mesh.current!.setMatrixAt(index, matrix.makeTranslation(x + 0.5, y + 0.5, z + 0.5));
+    cells.forEach(({ x, y, z, turn }, index) => {
+      matrix.makeRotationY((turn * Math.PI) / 2).setPosition(x + 0.5, y + 0.5, z + 0.5);
+      mesh.current!.setMatrixAt(index, matrix);
     });
     mesh.current.count = cells.length;
     mesh.current.instanceMatrix.needsUpdate = true;
@@ -92,10 +105,11 @@ function BlockInstances({ type, cells }: { type: BlockType; cells: Coordinates[]
 export function Blocks() {
   const blocks = useGameStore((state) => state.blocks);
   const cellsByType = useMemo(() => {
-    const groups = new Map<BlockType, Coordinates[]>();
-    for (const [key, type] of Object.entries(blocks)) {
+    const groups = new Map<BlockType, Cell[]>();
+    for (const [key, block] of Object.entries(blocks)) {
+      const type = typeOf(block);
       if (!groups.has(type)) groups.set(type, []);
-      groups.get(type)!.push(fromKey(key));
+      groups.get(type)!.push({ ...fromKey(key), turn: turnOf(block) });
     }
     return groups;
   }, [blocks]);

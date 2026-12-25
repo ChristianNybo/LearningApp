@@ -118,3 +118,36 @@ test('leaving unlimited mode puts away blocks that were not bought', () => {
   store().updateSettings({ creativeMode: false });
   expect(store().selectedBlock).toBe('grass');
 });
+
+test('stairs rise the way the child looks, and turn on request', () => {
+  store().selectBlock('woodstairs');
+  store().placeBlock({ x: 3, y: 0, z: 3 }, 1);
+  expect(store().blocks['3,0,3']).toBe('woodstairs:1');
+  const { inventory } = store();
+  store().turnLast();
+  expect(store().blocks['3,0,3']).toBe('woodstairs:2');
+  store().turnLast();
+  store().turnLast();
+  expect(store().blocks['3,0,3']).toBe('woodstairs');
+  expect(store().inventory).toBe(inventory);
+});
+
+test('a roof piece lines up with the last one beside it, but not with one far away', () => {
+  store().selectBlock('roofslope');
+  store().placeBlock({ x: 3, y: 0, z: 3 }, 1);
+  store().placeBlock({ x: 3, y: 0, z: 4 }, 0);
+  store().placeBlock({ x: 9, y: 0, z: 4 }, 3);
+  expect(store().blocks).toEqual({ '3,0,3': 'roofslope:1', '3,0,4': 'roofslope:1', '9,0,4': 'roofslope:3' });
+});
+
+test('ordinary blocks have no direction, and turning needs something to turn', () => {
+  store().selectBlock('wood');
+  store().placeBlock({ x: 3, y: 0, z: 3 }, 2);
+  store().turnLast();
+  expect(store().blocks).toEqual({ '3,0,3': 'wood' });
+  store().selectBlock('roofslope');
+  store().placeBlock({ x: 5, y: 0, z: 5 }, 2);
+  store().breakBlock({ x: 5, y: 0, z: 5 });
+  store().turnLast();
+  expect(store().blocks).toEqual({ '3,0,3': 'wood' });
+});

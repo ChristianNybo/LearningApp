@@ -16,7 +16,7 @@ export function useGameAudio() {
 
     const unsubscribe = useGameStore.subscribe((now, before) => {
       if (now.blocks !== before.blocks && now.builds === before.builds) {
-        if (Object.keys(now.blocks).length > Object.keys(before.blocks).length) sfx.place();
+        if (Object.keys(now.blocks).length >= Object.keys(before.blocks).length) sfx.place();
         else sfx.break();
       }
       const justRanOut = !now.settings.creativeMode && now.blocks !== before.blocks && now.builds === before.builds && now.inventory === 0 && before.inventory > 0;

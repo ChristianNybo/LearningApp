@@ -57,6 +57,11 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] *Ubegrænsede* shows `∞`, and building no longer uses blocks.
 - [ ] *Ryd banen* asks first, then returns the placed blocks to the counter.
 
+**Stairs and sloped roofs**
+- [ ] A new piece rises away from the child, and lines up with the last one when it is placed beside it.
+- [ ] The purple *Drej* button turns the last piece. It only shows while stairs or a roof are chosen.
+- [ ] In walking mode, stairs and roofs are walked up and down smoothly.
+
 **Voice**
 - [ ] The recorded Danish voice is used everywhere, also offline and with the iPhone's silent switch on.
 - [ ] Every letter is said clearly. `npm run voice -- --redo "g|t"` records letters again (see `tools/record-voice.mjs`).
@@ -77,6 +82,13 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 **PC (mouse)**
 - [ ] A see-through ghost block shows where the next block lands, or which one will be removed.
 - [ ] Click places, drag rotates and the scroll wheel zooms. In walking mode, the arrow keys or WASD walk.
+
+## Ideas for Later
+
+Wishes from playtesting, not planned in detail yet:
+
+- **Clearer single letters.** The recorded voice says whole sentences well, but letters on their own are not good enough. Options: record them ourselves, or try another voice or spelled-out letter names.
+- **Connect the build plates.** Put several builds next to each other, so that houses from different builds become one world to look at and walk around in.
 
 ## Vision & Design Principles
 
@@ -105,7 +117,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
   * Glass
   * Roof tiles
   * Doors
-  *(Sloped roofs, stairs, rotation UI, and interactive openable doors are intentionally deferred to Post-MVP.)*
+  *(Stairs and sloped roofs came later, as a pack in the shop. Doors that open are still left out.)*
 
 ### 2. Learning Engine (The Reward Loop)
 * **Entry points:** Prominent **"Earn More Blocks!"** button on the HUD, plus a gentle automatic prompt when the shared block inventory reaches `0`.
@@ -258,5 +270,5 @@ If you are an AI coding assistant (e.g., Claude) picking up this repository from
 5. **Respect layer boundaries.** Keep `scene/` free of math, spelling, reward, or localized prompt logic.
 6. **Avoid hardcoding copy in UI.** Even in Milestone 1, keep minimal labels/names easy to move into `i18n/` later (no sprawling inline prose).
 7. **Stay strictly local.** Do not add servers, authentication, telemetry, or external paid APIs.
-8. **Keep blocks simple.** Represent all v1 block types (including `roof` and `door`) as solid `1×1` cubes with distinct colors/procedural canvas textures—no sloped geometry or rotation controls yet.
+8. **Keep blocks simple.** Represent all v1 block types (including `roof` and `door`) as solid `1×1` cubes with distinct colors/procedural canvas textures. Since then, stairs and slopes have been added in `blocks/shapes.ts`, with their direction saved as part of the placed block.
 9. **Verify against Milestone 1 exit criteria.** Ensure the project builds cleanly and provide a short manual test checklist covering both phone touch (portrait + landscape) and PC mouse behavior.

@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode } from '../types';
-import { availableBlocks, PACKS, STARTER_BLOCKS, type PackId } from '../blocks/catalog';
-import { isInBounds, toKey } from './grid';
+import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode, Turn } from '../types';
+import { availableBlocks, PACKS, STARTER_BLOCKS, traitsOf, type PackId } from '../blocks/catalog';
+import { placed, turnOf, typeOf } from '../blocks/placed';
+import { fromKey, isInBounds, toKey } from './grid';
 import { DEFAULT_SETTINGS } from './settings';
 
 export const STARTING_BLOCKS = 20;
@@ -20,12 +21,19 @@ interface GameState {
   settings: GameSettings;
   /** Block packs bought in the shop. */
   ownedPacks: PackId[];
+  /** Cell of the stairs or roof that was placed last. It decides the direction of the next one. */
+  lastTurnable: string | null;
   /** Counts attempts to build with an empty pool, so the HUD can react gently. */
   emptyPoolNudges: number;
   setMode: (mode: InteractionMode) => void;
   selectBlock: (type: BlockType) => void;
-  /** Returns true if a block was placed. */
-  placeBlock: (at: Coordinates) => boolean;
+  /**
+   * Returns true if a block was placed. `facing` is the way the child looks: stairs and roofs rise
+   * that way, unless they are placed next to the last one, which they then line up with.
+   */
+  placeBlock: (at: Coordinates, facing?: Turn) => boolean;
+  /** Turns the stairs or roof that was placed last. */
+  turnLast: () => void;
   /** Returns true if a block was removed. */
   breakBlock: (at: Coordinates) => boolean;
   /** Adds a reward to the shared pool. */
@@ -50,6 +58,16 @@ export const currentBuilds = ({
 }: Pick<GameState, 'builds' | 'blocks' | 'currentBuildId'>): Build[] =>
   builds.map((build) => (build.id === currentBuildId ? { ...build, blocks } : build));
 
+/** The block at a cell, if it is one that can be turned. */
+export function turnableAt(blocks: BlockMap, key: string | null) {
+  const block = key === null ? undefined : blocks[key];
+  return block !== undefined && traitsOf(typeOf(block)).shape ? block : undefined;
+}
+
+/** Also diagonally, so that a staircase keeps its direction. */
+const isNextTo = (a: Coordinates, b: Coordinates) =>
+  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z)) === 1;
+
 const nextId = (builds: Build[]) => Math.max(0, ...builds.map(({ id }) => id)) + 1;
 
 export const useGameStore = create<GameState>()((set, get) => ({
@@ -61,6 +79,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   selectedBlock: 'grass',
   settings: DEFAULT_SETTINGS,
   ownedPacks: [],
+  lastTurnable: null,
   emptyPoolNudges: 0,
 
   setMode: (mode) => set({ mode }),
@@ -68,16 +87,31 @@ export const useGameStore = create<GameState>()((set, get) => ({
   // Picking a block means the child wants to build with it.
   selectBlock: (selectedBlock) => set({ selectedBlock, mode: 'build' }),
 
-  placeBlock: (at) => {
-    const { blocks, inventory, selectedBlock, emptyPoolNudges, settings } = get();
+  placeBlock: (at, facing = 0) => {
+    const { lastTurnable, blocks, inventory, selectedBlock, emptyPoolNudges, settings } = get();
     const key = toKey(at);
     if (!isInBounds(at) || blocks[key]) return false;
     if (!settings.creativeMode && inventory <= 0) {
       set({ emptyPoolNudges: emptyPoolNudges + 1 });
       return false;
     }
-    set({ blocks: { ...blocks, [key]: selectedBlock }, inventory: settings.creativeMode ? inventory : inventory - 1 });
+    const isTurnable = traitsOf(selectedBlock).shape !== undefined;
+    const last = turnableAt(blocks, lastTurnable);
+    const turn = last && isNextTo(at, fromKey(lastTurnable!)) ? turnOf(last) : facing;
+    set({
+      blocks: { ...blocks, [key]: isTurnable ? placed(selectedBlock, turn) : selectedBlock },
+      inventory: settings.creativeMode ? inventory : inventory - 1,
+      lastTurnable: isTurnable ? key : lastTurnable,
+    });
     return true;
+  },
+
+  turnLast: () => {
+    const { blocks, lastTurnable } = get();
+    const last = turnableAt(blocks, lastTurnable);
+    if (!last) return;
+    const turn = ((turnOf(last) + 1) % 4) as Turn;
+    set({ blocks: { ...blocks, [lastTurnable!]: placed(typeOf(last), turn) } });
   },
 
   breakBlock: (at) => {
@@ -122,17 +156,17 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const builds = currentBuilds(get());
     const empty = builds.find(({ blocks }) => Object.keys(blocks).length === 0);
     if (empty) {
-      set({ builds, currentBuildId: empty.id, blocks: empty.blocks });
+      set({ builds, currentBuildId: empty.id, blocks: empty.blocks, lastTurnable: null });
     } else if (builds.length < MAX_BUILDS) {
       const build: Build = { id: nextId(builds), blocks: {} };
-      set({ builds: [...builds, build], currentBuildId: build.id, blocks: build.blocks });
+      set({ builds: [...builds, build], currentBuildId: build.id, blocks: build.blocks, lastTurnable: null });
     }
   },
 
   openBuild: (id) => {
     const builds = currentBuilds(get());
     const build = builds.find((item) => item.id === id);
-    if (build) set({ builds, currentBuildId: id, blocks: build.blocks });
+    if (build) set({ builds, currentBuildId: id, blocks: build.blocks, lastTurnable: null });
   },
 
   deleteBuild: (id) => {
@@ -144,6 +178,12 @@ export const useGameStore = create<GameState>()((set, get) => ({
     if (rest.length === 0) rest = [{ id: 1, blocks: {} }];
     const open = rest.find((build) => build.id === currentBuildId) ?? rest[rest.length - 1]!;
     const refund = settings.creativeMode ? 0 : Object.keys(removed.blocks).length;
-    set({ builds: rest, currentBuildId: open.id, blocks: open.blocks, inventory: inventory + refund });
+    set({
+      builds: rest,
+      currentBuildId: open.id,
+      blocks: open.blocks,
+      inventory: inventory + refund,
+      lastTurnable: null,
+    });
   },
 }));

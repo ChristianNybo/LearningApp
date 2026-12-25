@@ -1,7 +1,9 @@
 import { fromKey, GRID_SIZE, toKey } from '../state/grid';
 import type { BlockMap, BlockType } from '../types';
 import { traitsOf } from './catalog';
+import { drawShape } from './drawShape';
 import { FACE_SIZE, paintFace } from './faces';
+import { turnOf, typeOf } from './placed';
 
 const WIDTH = 320;
 const HEIGHT = 240;
@@ -35,7 +37,7 @@ export function buildPicture(blocks: BlockMap): string {
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
   // Zoom in on the build. An empty world shows the whole grid.
-  const cells = Object.keys(blocks).map((key) => ({ ...fromKey(key), type: blocks[key]! }));
+  const cells = Object.keys(blocks).map((key) => ({ ...fromKey(key), type: typeOf(blocks[key]!), turn: turnOf(blocks[key]!) }));
   const corners = (cells.length ? cells : [{ x: 0, y: -1, z: 0 }, { x: GRID_SIZE - 1, y: -1, z: GRID_SIZE - 1 }]).flatMap(
     ({ x, y, z }) => [project(x, y + 1, z), project(x + 1, y, z + 1), project(x + 1, y, z), project(x, y, z + 1)],
   );
@@ -68,18 +70,26 @@ export function buildPicture(blocks: BlockMap): string {
     ctx.fillRect(0, 0, S, S);
   };
   const hides = (x: number, y: number, z: number) => {
-    const type = blocks[toKey({ x, y, z })];
-    return type !== undefined && !traitsOf(type).isSeeThrough;
+    const block = blocks[toKey({ x, y, z })];
+    if (block === undefined) return false;
+    const { isSeeThrough, shape } = traitsOf(typeOf(block));
+    return !isSeeThrough && !shape;
   };
 
   // Farthest first, so nearer blocks cover the ones behind them.
   cells.sort((a, b) => a.x + a.y + a.z - (b.x + b.y + b.z));
-  for (const { x, y, z, type } of cells) {
+  for (const { x, y, z, type, turn } of cells) {
     if (traitsOf(type).isPlant) {
       // Upright picture across the middle of the cell.
       const [px, py] = at(x + 0.5, y, z + 0.5);
       const size = BLOCK_Y * scale;
       drawFace(face(type, 'side'), [px - size / 2, py - size], [px + size / 2, py - size], [px - size / 2, py], 0);
+      continue;
+    }
+    const { shape } = traitsOf(type);
+    if (shape) {
+      ctx.resetTransform();
+      drawShape(ctx, type, shape, turn, ([dx, dy, dz]) => at(x + dx, y + dy, z + dz));
       continue;
     }
     if (!hides(x, y + 1, z)) drawFace(face(type, 'top'), at(x, y + 1, z), at(x + 1, y + 1, z), at(x, y + 1, z + 1), 0);

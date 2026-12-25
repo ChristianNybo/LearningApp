@@ -7,8 +7,13 @@ export const BLOCK_TYPES = [
   ...(['stone', 'gold', 'banner', 'bookshelf'] as const),
   ...(['chocolate', 'candycane', 'cake', 'sprinkles'] as const),
   ...(['rainbow', 'star', 'lamp', 'diamond'] as const),
+  ...(['woodstairs', 'stonestairs', 'roofslope', 'redslope'] as const),
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
+/** Quarter turns to the left. 0 rises towards -z, 1 towards -x, 2 towards +z and 3 towards +x. */
+export type Turn = 0 | 1 | 2 | 3;
+/** A block type, with its turn if it has one. Read it with the helpers in `blocks/placed`. */
+export type PlacedBlock = BlockType | `${BlockType}:${number}`;
 export type InteractionMode = 'build' | 'break';
 
 /** Integer grid cell. The block fills the unit cube from (x, y, z) to (x+1, y+1, z+1). */
@@ -19,7 +24,7 @@ export interface Coordinates {
 }
 
 /** Placed blocks keyed by "x,y,z". */
-export type BlockMap = Record<string, BlockType>;
+export type BlockMap = Record<string, PlacedBlock>;
 
 /** One of the child's worlds. */
 export interface Build {

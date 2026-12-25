@@ -7,6 +7,7 @@ export const daDK = {
   blocksLeft: (count: number) => `${count} klodser tilbage`,
   unlimitedBlocks: 'Ubegrænsede klodser',
   home: 'Vis hele banen',
+  turn: 'Drej',
   walkPad: 'Gå rundt',
   walk: 'Gå',
   enterWalk: 'Gå rundt på banen',
@@ -45,13 +46,17 @@ export const daDK = {
     star: 'Stjerne',
     lamp: 'Lampe',
     diamond: 'Diamant',
+    woodstairs: 'Trætrappe',
+    stonestairs: 'Stentrappe',
+    roofslope: 'Skråt tag',
+    redslope: 'Rødt skråt tag',
   },
 
   // Shop
   shop: {
     title: 'Butik',
     spoken: 'Velkommen i butikken! Tryk på en pakke.',
-    packs: { colors: 'Farver', garden: 'Have', castle: 'Slot', candy: 'Slik', magic: 'Magi' },
+    packs: { colors: 'Farver', garden: 'Have', roofs: 'Tag og trapper', castle: 'Slot', candy: 'Slik', magic: 'Magi' },
     price: (name: string, price: number) => `${name}, koster ${price} klodser`,
     owned: (name: string) => `${name}, har du allerede`,
     offer: (name: string, price: number) => `${name} koster ${price} klodser. Vil du købe?`,

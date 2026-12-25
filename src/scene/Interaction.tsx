@@ -1,6 +1,7 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
-import { Raycaster, Vector2, type Mesh, type MeshBasicMaterial } from 'three';
+import { Raycaster, Vector2, Vector3, type Mesh, type MeshBasicMaterial } from 'three';
+import { turnTowards } from '../blocks/placed';
 import { useGameStore } from '../state/gameStore';
 import type { Coordinates, InteractionMode } from '../types';
 import { pickVoxel } from './pickVoxel';
@@ -11,6 +12,7 @@ const COLORS: Record<InteractionMode, string> = { build: '#ffffff', break: '#ff9
 
 const raycaster = new Raycaster();
 const pointer = new Vector2();
+const ahead = new Vector3();
 
 function showAt(mesh: Mesh, { x, y, z }: Coordinates, mode: InteractionMode, scale: number, opacity: number) {
   mesh.visible = true;
@@ -68,8 +70,9 @@ export function Interaction() {
       if (!taps.up(event.pointerId, event.clientX, event.clientY)) return;
       const at = targetAt(event.clientX, event.clientY);
       if (!at) return;
+      camera.getWorldDirection(ahead);
       const { mode, placeBlock, breakBlock } = useGameStore.getState();
-      const changed = mode === 'build' ? placeBlock(at) : breakBlock(at);
+      const changed = mode === 'build' ? placeBlock(at, turnTowards(ahead.x, ahead.z)) : breakBlock(at);
       if (changed) {
         activePulse.current = { at, mode, start: performance.now() };
         invalidate();
@@ -100,7 +103,7 @@ export function Interaction() {
       window.removeEventListener('blur', onBlur);
       unsubscribe();
     };
-  }, [canvas, invalidate, targetAt]);
+  }, [camera, canvas, invalidate, targetAt]);
 
   useFrame(() => {
     if (!ghost.current || !pulse.current) return;

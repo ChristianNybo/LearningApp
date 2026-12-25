@@ -1,4 +1,6 @@
 import { traitsOf } from '../blocks/catalog';
+import { turnOf, typeOf } from '../blocks/placed';
+import { walkHeight } from '../blocks/shapes';
 import { GRID_SIZE, MAX_HEIGHT, toKey } from '../state/grid';
 import type { BlockMap } from '../types';
 
@@ -15,18 +17,33 @@ const GUIDE_REACH = 0.6;
 /** Looks a little further than the body, so the head is already down when it reaches a low opening. */
 const HEAD_RADIUS = 0.55;
 const EYE_HEIGHT = 1.5;
-const DUCKED_EYE_HEIGHT = 0.8;
+/** Free height above the eyes. */
+const HEADROOM = 0.2;
+/** Free height needed to get through, just under one block. */
+const BODY_HEIGHT = 0.95;
+const EPSILON = 0.001;
 /** How far outside the grid the child can walk, to see the build from the outside. */
 const OUTSIDE = 4;
 
-/** Doors, flowers and water can be walked through, so even a house with a single door block can be entered. */
-function isSolid(blocks: BlockMap, x: number, y: number, z: number) {
-  const type = blocks[toKey({ x, y, z })];
-  return type !== undefined && !traitsOf(type).isPassable;
+/**
+ * Height of the top of a block where the child stands, or null if it is not in the way. Doors, flowers
+ * and water can be walked through, so even a house with a single door block can be entered.
+ */
+function topOf(blocks: BlockMap, [cx, cz]: Column, y: number, x: number, z: number): number | null {
+  const block = blocks[toKey({ x: cx, y, z: cz })];
+  if (block === undefined) return null;
+  const { isPassable, shape } = traitsOf(typeOf(block));
+  if (isPassable) return null;
+  if (!shape) return y + 1;
+  // Next to the block, its nearest edge counts.
+  const inside = (n: number) => Math.min(1, Math.max(0, n));
+  return y + walkHeight(turnOf(block), inside(x - cx), inside(z - cz));
 }
 
-function columnsAround(x: number, z: number, radius: number): [number, number][] {
-  const columns: [number, number][] = [];
+type Column = [x: number, z: number];
+
+function columnsAround(x: number, z: number, radius: number): Column[] {
+  const columns: Column[] = [];
   for (let cx = Math.floor(x - radius); cx <= Math.floor(x + radius); cx++) {
     for (let cz = Math.floor(z - radius); cz <= Math.floor(z + radius); cz++) columns.push([cx, cz]);
   }
@@ -38,15 +55,22 @@ function columnsAround(x: number, z: number, radius: number): [number, number][]
  * falls any distance. Returns null when the way is blocked.
  */
 export function findFloor(blocks: BlockMap, x: number, z: number, level: number, maxClimb: number): number | null {
-  const columns = columnsAround(x, z, BODY_RADIUS);
-  const isFree = (y: number) => columns.every(([cx, cz]) => !isSolid(blocks, cx, y, cz));
-  let floor = level;
-  while (!isFree(floor)) {
-    floor++;
-    if (floor > level + maxClimb) return null;
+  const obstacles: { bottom: number; top: number }[] = [];
+  for (const column of columnsAround(x, z, BODY_RADIUS)) {
+    for (let y = 0; y < MAX_HEIGHT; y++) {
+      const top = topOf(blocks, column, y, x, z);
+      if (top !== null) obstacles.push({ bottom: y, top });
+    }
   }
-  if (floor === level) while (floor > 0 && isFree(floor - 1)) floor--;
-  return floor;
+  let floor = level;
+  for (;;) {
+    const blocking = obstacles.filter(({ bottom, top }) => top > floor + EPSILON && bottom < floor + BODY_HEIGHT);
+    if (blocking.length === 0) break;
+    floor = Math.max(...blocking.map(({ top }) => top));
+    if (floor > level + maxClimb + EPSILON) return null;
+  }
+  if (floor > level) return floor;
+  return Math.max(0, ...obstacles.filter(({ top }) => top <= level + EPSILON).map(({ top }) => top));
 }
 
 /** Settles the walker after blocks were added or removed around their feet. */
@@ -99,13 +123,20 @@ export function moveWalker(
   return moved;
 }
 
-/** Eye height above the floor. Ducks under anything lower than two blocks, such as above a door. */
+/** Eye height above the floor. Ducks under anything low, such as the block above a door. */
 export function eyeHeight(blocks: BlockMap, { x, z, floor }: Walker): number {
-  const isLow = columnsAround(x, z, HEAD_RADIUS).some(
-    ([cx, cz]) => {
-      const above = blocks[toKey({ x: cx, y: floor + 1, z: cz })];
-      return !isSolid(blocks, cx, floor, cz) && above !== undefined && !traitsOf(above).isPlant;
-    },
-  );
-  return isLow ? DUCKED_EYE_HEIGHT : EYE_HEIGHT;
+  let room = EYE_HEIGHT + HEADROOM;
+  for (const column of columnsAround(x, z, HEAD_RADIUS)) {
+    const feet = Math.floor(floor + EPSILON);
+    const isWall = [feet, feet + 1].some((y) => {
+      const top = topOf(blocks, column, y, x, z);
+      return top !== null && top > floor + EPSILON && y < floor + BODY_HEIGHT;
+    });
+    if (isWall) continue;
+    for (let y = feet + 1; y < floor + room; y++) {
+      const above = blocks[toKey({ x: column[0], y, z: column[1] })];
+      if (above !== undefined && y >= floor + BODY_HEIGHT && !traitsOf(typeOf(above)).isPlant) room = y - floor;
+    }
+  }
+  return room - HEADROOM;
 }

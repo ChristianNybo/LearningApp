@@ -1,5 +1,6 @@
 import type { BlockType } from '../types';
 import { traitsOf } from './catalog';
+import { drawShape } from './drawShape';
 
 export const FACE_SIZE = 64;
 const S = FACE_SIZE;
@@ -76,22 +77,26 @@ const glass: Painter = (ctx) => {
   rim(ctx, 'rgba(80, 165, 210, 0.95)', 6);
 };
 
-const roofTiles: Painter = (ctx) => {
-  fill(ctx, '#7a3fa8');
-  for (let row = 3; row >= 0; row--) {
-    for (let x = row % 2 ? 0 : -8; x < S + 8; x += 16) {
-      ctx.beginPath();
-      ctx.arc(x + 8, row * 16 + 8, 8, 0, Math.PI);
-      ctx.rect(x, row * 16, 16, 8);
-      ctx.fillStyle = '#a765d6';
-      ctx.fill();
-      ctx.strokeStyle = '#7a3fa8';
-      ctx.lineWidth = 2;
-      ctx.stroke();
+const tiles =
+  (color: string, edge: string): Painter =>
+  (ctx) => {
+    fill(ctx, edge);
+    for (let row = 3; row >= 0; row--) {
+      for (let x = row % 2 ? 0 : -8; x < S + 8; x += 16) {
+        ctx.beginPath();
+        ctx.arc(x + 8, row * 16 + 8, 8, 0, Math.PI);
+        ctx.rect(x, row * 16, 16, 8);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = edge;
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
-  }
-  rim(ctx);
-};
+    rim(ctx);
+  };
+
+const roofTiles = tiles('#a765d6', '#7a3fa8');
 
 const door: Painter = (ctx) => {
   fill(ctx, '#f4e3c1');
@@ -338,6 +343,10 @@ const PAINTERS: Record<BlockType, { side: Painter; top: Painter }> = {
   wood: { side: planks, top: planks },
   brick: { side: bricks, top: bricks },
   glass: { side: glass, top: glass },
+  woodstairs: both(planks),
+  stonestairs: both(stone),
+  roofslope: { side: planks, top: roofTiles },
+  redslope: { side: planks, top: tiles('#e2553f', '#a83524') },
   roof: { side: roofTiles, top: roofTiles },
   door: { side: door, top: doorTop },
   red: both(plastic('#ea3d3d')),
@@ -395,6 +404,12 @@ export function blockIcon(type: BlockType): string {
 
   if (traitsOf(type).isPlant) {
     ctx.drawImage(side, 10, 6, 108, 108);
+    return remember(canvas);
+  }
+
+  const { shape } = traitsOf(type);
+  if (shape) {
+    drawShape(ctx, type, shape, 0, ([x, y, z]) => [midX + (x - z) * halfW, topY + (x + z) * slope + (1 - y) * height]);
     return remember(canvas);
   }
 

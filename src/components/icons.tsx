@@ -86,3 +86,9 @@ export const ShopIcon = () => (
     <path d="M4.5 11v9h15v-9M3 8.5 5 4h14l2 4.5a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0zM10 20v-5h4v5" />
   </svg>
 );
+
+export const TurnIcon = () => (
+  <svg {...props} className="size-7">
+    <path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 3.5v5h5" />
+  </svg>
+);

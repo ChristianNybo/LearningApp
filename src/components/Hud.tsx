@@ -10,6 +10,7 @@ import { ModeToggle } from './ModeToggle';
 import { ParentGate } from './ParentGate';
 import { ParentPanel } from './ParentPanel';
 import { ShopPanel } from './ShopPanel';
+import { TurnButton } from './TurnButton';
 import { useWalkKeys } from './useWalkKeys';
 import { WalkModeButton } from './WalkModeButton';
 import { WalkPad } from './WalkPad';
@@ -90,6 +91,7 @@ export function Hud() {
       >
         {isWalkMode && <WalkPad side={walkPad} />}
         <WalkModeButton side={walkPad === 'left' ? 'right' : 'left'} />
+        <TurnButton side={walkPad === 'left' ? 'right' : 'left'} />
         <div className="flex shrink-0 items-center gap-2">
           <ModeToggle />
           <button

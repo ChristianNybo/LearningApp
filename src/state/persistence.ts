@@ -1,5 +1,5 @@
-import { BLOCK_TYPES, type BlockMap, type BlockType, type Build, type GameSettings } from '../types';
-import { availableBlocks, PACK_IDS, type PackId } from '../blocks/catalog';
+import { BLOCK_TYPES, type BlockMap, type BlockType, type Build, type GameSettings, type PlacedBlock } from '../types';
+import { availableBlocks, PACK_IDS, traitsOf, type PackId } from '../blocks/catalog';
 import { currentBuilds, STARTING_BLOCKS, useGameStore } from './gameStore';
 import { fromKey, isInBounds, toKey } from './grid';
 import { parseSettings } from './settings';
@@ -25,12 +25,19 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 const isBlockType = (value: unknown): value is BlockType => BLOCK_TYPES.includes(value as BlockType);
 
+/** Accepts "stairs:1" to "stairs:3", but only for blocks that can be turned. */
+function isPlacedBlock(value: unknown): value is PlacedBlock {
+  if (typeof value !== 'string') return false;
+  const [type, turn] = value.split(/:(?=[1-3]$)/);
+  return isBlockType(type) && (turn === undefined || traitsOf(type).shape !== undefined);
+}
+
 function parseBlocks(value: Record<string, unknown>): BlockMap {
   const blocks: BlockMap = {};
-  for (const [key, type] of Object.entries(value)) {
+  for (const [key, block] of Object.entries(value)) {
     const cell = fromKey(key);
     // The round trip rejects anything that is not exactly three whole numbers.
-    if (isBlockType(type) && isInBounds(cell) && /^\d+,\d+,\d+$/.test(key) && toKey(cell) === key) blocks[key] = type;
+    if (isPlacedBlock(block) && isInBounds(cell) && /^\d+,\d+,\d+$/.test(key) && toKey(cell) === key) blocks[key] = block;
   }
   return blocks;
 }
@@ -80,7 +87,7 @@ export function parseSave(text: string): SaveState | null {
 /** Replaces the whole game with a save. */
 export function applySave({ schemaVersion: _version, ...save }: SaveState) {
   const { blocks } = save.builds.find(({ id }) => id === save.currentBuildId)!;
-  useGameStore.setState({ ...save, blocks });
+  useGameStore.setState({ ...save, blocks, lastTurnable: null });
 }
 
 export function serializeGame(): string {

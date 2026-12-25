@@ -158,6 +158,12 @@ body {
   bottom: 100%;
 }
 
+.hud .turn-button {
+  position: absolute;
+  /* Above the walking button. */
+  bottom: calc(100% + 4rem);
+}
+
 .corner-right {
   right: max(0.5rem, env(safe-area-inset-right));
 }
@@ -183,8 +189,9 @@ body {
   fill: none;
   stroke: #0369a1;
   stroke-width: 5;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
+  /* Slightly past the end, or a thin line shows at the top. */
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1.01;
   transition: stroke-dashoffset linear;
 }
 
