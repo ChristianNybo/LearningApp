@@ -5,11 +5,12 @@ import { traitsOf } from '../blocks/catalog';
 import { turnTowards, typeOf } from '../blocks/placed';
 import { useGameStore } from '../state/gameStore';
 import { GROUND_Y, toKey } from '../state/grid';
+import { herd } from '../state/herd';
 import { findSpot } from '../state/placement';
 import { useViewStore } from '../state/viewStore';
-import { getWorld } from '../state/world';
+import { getLivingWorld } from '../state/world';
 import type { Coordinates, InteractionMode } from '../types';
-import { pickVoxel } from './pickVoxel';
+import { distanceTo, pickMoving, pickVoxel } from './pickVoxel';
 import { createTapTracker } from './tapTracker';
 
 const PULSE_MS = 320;
@@ -60,24 +61,34 @@ export function Interaction() {
     return raycaster.ray;
   }).current;
 
+  /** What is under a point right now, also if it is an animal on its way from one cell to the next. */
+  const pickAt = useRef((clientX: number, clientY: number) => {
+    const { origin, direction } = aim(clientX, clientY);
+    const now = performance.now();
+    const { blocks, homes, ...bounds } = getLivingWorld();
+    const pick = pickVoxel(origin, direction, blocks, bounds);
+    const moving = pickMoving(origin, direction, herd.moving(now), ({ home }) => herd.poseOf(home, now)!);
+    if (moving && moving.distance <= (pick ? distanceTo(pick, origin, direction) : Infinity)) {
+      return { block: moving.figure.at, place: null, blocks, homes };
+    }
+    return { block: null, place: null, ...pick, blocks, homes };
+  }).current;
+
   /** The animal under a point, if the child is there to look at it and not to build. */
   const animalAt = useRef((clientX: number, clientY: number) => {
     const { isTown, isWalkMode } = useViewStore.getState();
     if (!isTown && !(isWalkMode && useGameStore.getState().mode === 'build')) return null;
-    const { origin, direction } = aim(clientX, clientY);
-    const world = getWorld();
-    const cell = pickVoxel(origin, direction, world.blocks, world)?.block;
-    const block = cell && world.blocks[toKey(cell)];
-    return block && traitsOf(typeOf(block)).isAnimal ? { key: toKey(cell), type: typeOf(block) } : null;
+    const { block: cell, blocks, homes } = pickAt(clientX, clientY);
+    const block = cell && blocks[toKey(cell)];
+    if (!block || !traitsOf(typeOf(block)).isAnimal) return null;
+    return { key: homes.get(toKey(cell)) ?? toKey(cell), type: typeOf(block) };
   }).current;
 
   const targetAt = useRef((clientX: number, clientY: number): Coordinates | null => {
     if (useViewStore.getState().isTown || animalAt(clientX, clientY)) return null;
-    const { origin, direction } = aim(clientX, clientY);
-    const { blocks, mode, selectedBlock } = useGameStore.getState();
-    const pick = pickVoxel(origin, direction, blocks);
-    if (mode === 'break') return pick?.block ?? null;
-    const place = pick?.place ?? null;
+    const { mode, selectedBlock } = useGameStore.getState();
+    const { block, place, blocks } = pickAt(clientX, clientY);
+    if (mode === 'break') return block;
     if (!place) return null;
     if (!traitsOf(selectedBlock).isTile) return findSpot(blocks, selectedBlock, facing(), place)?.at ?? null;
     // Floor tiles go on the ground, so on top of a block there is nothing to cover.
@@ -108,6 +119,7 @@ export function Interaction() {
       const animal = animalAt(event.clientX, event.clientY);
       if (animal) {
         useViewStore.getState().greet(animal.key, animal.type);
+        herd.pause(animal.key, performance.now());
         invalidate();
         return;
       }

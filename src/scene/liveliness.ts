@@ -40,3 +40,9 @@ export function hopHeight(msSinceGreeting: number): number | null {
   if (t < 0 || t >= 1) return null;
   return HOP_HEIGHT * (1 - t * 0.5) * Math.abs(Math.sin(t * Math.PI * HOPS));
 }
+
+/** The bounce of a toy animal that is being walked along. `stride` goes from 0 to 1 through a step. */
+export function gaitAt(stride: number | null): { lift: number; sway: number } {
+  if (stride === null) return { lift: 0, sway: 0 };
+  return { lift: 0.07 * Math.abs(Math.sin(stride * Math.PI * 2)), sway: 0.035 * Math.sin(stride * Math.PI * 2) };
+}

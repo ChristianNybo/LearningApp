@@ -2,7 +2,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Euler, Quaternion, Vector3, type PerspectiveCamera } from 'three';
 import { useViewStore } from '../state/viewStore';
-import { getWorld } from '../state/world';
+import { getLivingWorld } from '../state/world';
 import { fly, readPose, setLens, type PoseFlight } from './pose';
 import { eyeHeight, moveWalker, settle, type Walker } from './walker';
 
@@ -20,7 +20,7 @@ const fieldOfView = (width: number, height: number) => (width < height ? 78 : 58
 
 /** Starts just outside the grid on the side the camera was on, facing the middle. */
 function startWalking(camera: PerspectiveCamera) {
-  const { blocks, minX, minZ, maxX, maxZ } = getWorld();
+  const { blocks, minX, minZ, maxX, maxZ } = getLivingWorld();
   const [centerX, centerZ] = [(minX + maxX) / 2, (minZ + maxZ) / 2];
   const angle = Math.atan2(camera.position.x - centerX, camera.position.z - centerZ);
   const reach = Math.max(maxX - minX, maxZ - minZ) * 0.875;
@@ -49,7 +49,7 @@ export function WalkCamera() {
     const start = startWalking(camera);
     walker.current = start.walker;
     look.current = { yaw: start.yaw, pitch: start.pitch };
-    eyeY.current = start.walker.floor + eyeHeight(getWorld().blocks, start.walker);
+    eyeY.current = start.walker.floor + eyeHeight(getLivingWorld().blocks, start.walker);
     camera.near = NEAR;
     const { innerWidth, innerHeight } = window;
     flight.current = {
@@ -117,7 +117,7 @@ export function WalkCamera() {
       invalidate();
       return;
     }
-    const world = getWorld();
+    const world = getLivingWorld();
     const { blocks } = world;
     const { walk } = useViewStore.getState();
     // The first frame after a pause reports the whole pause, so cap it.

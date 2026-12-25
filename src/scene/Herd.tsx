@@ -3,18 +3,23 @@ import { useEffect, useMemo, useRef } from 'react';
 import { DynamicDrawUsage, Matrix4, MeshLambertMaterial, type BufferGeometry, type InstancedMesh } from 'three';
 import { animalOf, type Box } from '../blocks/models';
 import { toKey } from '../state/grid';
+import { herd } from '../state/herd';
 import { useViewStore } from '../state/viewStore';
 import type { BlockType } from '../types';
 import type { Cell } from './Blocks';
-import { hopHeight, phaseOf, stanceAt, STILL, type Stance } from './liveliness';
+import { gaitAt, hopHeight, phaseOf, stanceAt, STILL, type Stance } from './liveliness';
 import { createModelGeometry } from './modelGeometry';
 
 const FRAMES_PER_SECOND = 30;
 const prefersStill = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-/** Keeps the picture moving while there are animals, except when nobody can see them. */
+/** Keeps the animals moving while there are any, except when nobody can see them. */
 export function Heartbeat() {
   const invalidate = useThree((state) => state.invalidate);
+  const camera = useThree((state) => state.camera);
+  useFrame(() => {
+    if (!prefersStill.matches) herd.tick(performance.now(), useViewStore.getState().isWalkMode ? camera.position : null);
+  });
   useEffect(() => {
     const timer = window.setInterval(() => {
       if (!document.hidden && !prefersStill.matches && !document.querySelector('dialog[open]')) invalidate();
@@ -67,7 +72,7 @@ function partsOf(type: BlockType) {
 const place = new Matrix4();
 const own = new Matrix4();
 
-/** All animals of one kind. They breathe, look around and wag their tails, and hop when greeted. */
+/** All animals of one kind. They walk about, breathe, look around and wag their tails, and hop when greeted. */
 export function Herd({ type, cells }: { type: BlockType; cells: Cell[] }) {
   const meshes = useRef<(InstancedMesh | null)[]>([]);
   const invalidate = useThree((state) => state.invalidate);
@@ -83,11 +88,13 @@ export function Herd({ type, cells }: { type: BlockType; cells: Cell[] }) {
     const hop = greeted?.type === type ? hopHeight(now - greeted.at) : null;
     // Also hops when the idle movement is turned off.
     if (hop !== null) invalidate();
-    animals.forEach(({ x, y, z, turn, key, phase }, index) => {
+    animals.forEach(({ key, phase, ...home }, index) => {
+      const { x, y, z, turn, stride } = herd.poseOf(key, now) ?? { ...home, stride: null };
       const stance = prefersStill.matches ? STILL : stanceAt(now / 1000, phase);
       const height = hop !== null && greeted!.key === key ? hop : 0;
-      place.makeRotationY((turn * Math.PI) / 2).setPosition(x + 0.5, y + height + stance.breath / 2, z + 0.5);
-      place.multiply(step.makeScale(1, stance.breath, 1));
+      const { lift, sway } = gaitAt(stride);
+      place.makeRotationY((turn * Math.PI) / 2).setPosition(x + 0.5, y + height + lift + stance.breath / 2, z + 0.5);
+      place.multiply(step.makeRotationZ(sway)).multiply(step.makeScale(1, stance.breath, 1));
       parts.forEach(({ pose }, i) => {
         pose(stance, own);
         meshes.current[i]?.setMatrixAt(index, own.premultiply(place));

@@ -6,7 +6,7 @@ import { occupantOf } from '../blocks/space';
 import { surfaceHeight } from '../blocks/shapes';
 import { fromKey, MAX_HEIGHT, isInBounds, toKey } from '../state/grid';
 import { PLATE_BOUNDS, type Bounds } from '../state/town';
-import type { BlockMap, Coordinates } from '../types';
+import type { BlockMap, BlockType, Coordinates, Turn } from '../types';
 
 type Vec3 = Coordinates;
 
@@ -21,8 +21,8 @@ const AXES = ['x', 'y', 'z'] as const;
 
 const SAMPLES = 12;
 
-/** Whether the ray meets a box somewhere between two points along it. */
-function meetsBox(box: Box, base: Vec3, origin: Vec3, direction: Vec3, from: number, to: number) {
+/** How far along the ray it meets a box between two points, or null if it misses. */
+function hitBox(box: Box, base: Vec3, origin: Vec3, direction: Vec3, from = 0, to = Infinity): number | null {
   let [near, far] = [from, to];
   AXES.forEach((axis, i) => {
     const low = base[axis] + (box[i] as number) - origin[axis];
@@ -35,7 +35,7 @@ function meetsBox(box: Box, base: Vec3, origin: Vec3, direction: Vec3, from: num
     near = Math.max(near, Math.min(low / d, high / d));
     far = Math.min(far, Math.max(low / d, high / d));
   });
-  return near <= far;
+  return near <= far ? near : null;
 }
 
 /** Whether the ray meets the block on its way through the cell, and not just the air around it. */
@@ -45,7 +45,7 @@ function touches(blocks: BlockMap, { key, block }: Occupant, cell: Vec3, origin:
   if (model) {
     const base = fromKey(key);
     return touchBoxes(type, turnOf(block), linksOf(blocks, type, base)).some((box) =>
-      meetsBox(box, base, origin, direction, from, to),
+      hitBox(box, base, origin, direction, from, to) !== null,
     );
   }
   if (!shape) return true;
@@ -126,4 +126,29 @@ export function pickVoxel(
   }
 
   return cell.y < 0 ? { block: blocks[toKey(cell)] ? { ...cell } : null, place: previous } : null;
+}
+
+const WHOLE_CELL: Box = [0, 0, 0, 1, 1, 1, ''];
+
+/** Distance to what `pickVoxel` found, measured to its cell or to the ground. */
+export function distanceTo({ block }: VoxelPick, origin: Vec3, direction: Vec3): number {
+  const hit = block && block.y >= 0 ? hitBox(WHOLE_CELL, block, origin, direction) : null;
+  return hit ?? (direction.y < 0 ? -origin.y / direction.y : Infinity);
+}
+
+/** The nearest of some figures that are between two cells, and so are not found by `pickVoxel`. */
+export function pickMoving<T extends { type: BlockType; turn: Turn }>(
+  origin: Vec3,
+  direction: Vec3,
+  figures: T[],
+  positionOf: (figure: T) => Vec3,
+): { figure: T; distance: number } | null {
+  let nearest: { figure: T; distance: number } | null = null;
+  for (const figure of figures) {
+    for (const box of touchBoxes(figure.type, figure.turn, 0)) {
+      const distance = hitBox(box, positionOf(figure), origin, direction);
+      if (distance !== null && distance < (nearest?.distance ?? Infinity)) nearest = { figure, distance };
+    }
+  }
+  return nearest;
 }

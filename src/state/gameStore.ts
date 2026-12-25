@@ -4,6 +4,7 @@ import { availableBlocks, PACKS, STARTER_BLOCKS, isTurnable, traitsOf, type Pack
 import { occupantOf } from '../blocks/space';
 import { placed, turnOf, typeOf } from '../blocks/placed';
 import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
+import { herd } from './herd';
 import { dropOnto, findSpot, turned } from './placement';
 import { DEFAULT_SETTINGS } from './settings';
 import { arrangeTown } from './town';
@@ -39,7 +40,7 @@ interface GameState {
   placeBlock: (at: Coordinates, facing?: Turn) => boolean;
   /** Turns the stairs, roof or animal that was placed last. Skips directions without room for it. */
   turnLast: () => void;
-  /** Returns true if a block was removed. */
+  /** Removes what is in a cell right now. Returns true if a block was removed. */
   breakBlock: (at: Coordinates) => boolean;
   /** Adds a reward to the shared pool. */
   addBlocks: (count: number) => void;
@@ -100,10 +101,12 @@ export const useGameStore = create<GameState>()((set, get) => ({
   placeBlock: (at, facing = 0) => {
     const { lastTurnable, blocks, inventory, selectedBlock, emptyPoolNudges, settings } = get();
     const key = toKey(at);
+    // Animals are in the way where they are now, not where they are saved.
+    const { blocks: now } = herd.living(blocks);
     const { shape, isTile } = traitsOf(selectedBlock);
     // A floor tile can be swapped for another kind, which costs nothing extra.
     const isSwap = isTile === true && blocks[key] !== undefined && blocks[key] !== selectedBlock;
-    if (!(isTile ? isGroundCell(at) : isInBounds(at)) || (occupantOf(blocks, at) && !isSwap)) return false;
+    if (!(isTile ? isGroundCell(at) : isInBounds(at)) || (occupantOf(now, at) && !isSwap)) return false;
     const isFree = settings.creativeMode || isSwap;
     if (!isFree && inventory <= 0) {
       set({ emptyPoolNudges: emptyPoolNudges + 1 });
@@ -111,11 +114,11 @@ export const useGameStore = create<GameState>()((set, get) => ({
     }
     const last = turnableAt(blocks, lastTurnable);
     const wanted = shape && last && isNextTo(at, fromKey(lastTurnable!)) ? turnOf(last) : facing;
-    const found = isTile ? { at, turn: wanted } : findSpot(blocks, selectedBlock, wanted, at);
+    const found = isTile ? { at, turn: wanted } : findSpot(now, selectedBlock, wanted, at);
     if (!found) return false;
     const spot = toKey(found.at);
     set({
-      blocks: { ...blocks, [spot]: isTurnable(selectedBlock) ? placed(selectedBlock, found.turn) : selectedBlock },
+      blocks: herd.build(blocks, spot, isTurnable(selectedBlock) ? placed(selectedBlock, found.turn) : selectedBlock),
       inventory: isFree ? inventory : inventory - 1,
       lastTurnable: isTurnable(selectedBlock) ? spot : lastTurnable,
     });
@@ -125,16 +128,24 @@ export const useGameStore = create<GameState>()((set, get) => ({
   turnLast: () => {
     const { blocks, lastTurnable } = get();
     if (!turnableAt(blocks, lastTurnable)) return;
-    const result = turned(blocks, lastTurnable!);
-    if (result) set({ blocks: result.blocks, lastTurnable: result.key });
+    const { blocks: now, homes } = herd.living(blocks);
+    // An animal that has walked off is turned where it is, which also becomes its new home.
+    const key = [...homes].find(([, home]) => home === lastTurnable)?.[0] ?? lastTurnable!;
+    const result = turned(now, key);
+    if (!result) return;
+    const { [lastTurnable!]: _turned, ...others } = blocks;
+    herd.forget(lastTurnable!);
+    set({ blocks: herd.build(others, result.key, result.blocks[result.key]!), lastTurnable: result.key });
   },
 
   breakBlock: (at) => {
     const { blocks, inventory, settings, lastTurnable } = get();
-    const key = toKey(at);
-    if (!blocks[key]) return false;
+    const { blocks: now, homes } = herd.living(blocks);
+    if (!now[toKey(at)]) return false;
+    const key = homes.get(toKey(at)) ?? toKey(at);
     const { [key]: _removed, ...rest } = blocks;
-    const dropped = dropOnto(rest, at);
+    const dropped = dropOnto(rest, fromKey(key));
+    if (dropped) herd.rename(dropped.from, dropped.key);
     set({
       blocks: dropped?.blocks ?? rest,
       inventory: settings.creativeMode ? inventory : inventory + 1,

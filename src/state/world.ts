@@ -1,4 +1,5 @@
 import { currentBuilds, useGameStore } from './gameStore';
+import { herd } from './herd';
 import { plateWorld, townWorld, type World } from './town';
 import { useViewStore } from './viewStore';
 
@@ -22,4 +23,10 @@ export function getWorld(): World {
 export function useWorld(): World {
   useViewStore((state) => state.isTown);
   return useGameStore(getWorld);
+}
+
+/** The world with every animal where it is right now, instead of at home. */
+export function getLivingWorld(): World & { homes: Map<string, string> } {
+  const world = getWorld();
+  return { ...world, ...herd.living(world.blocks) };
 }
