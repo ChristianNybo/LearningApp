@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { roadLinks } from '../blocks/roads';
+import { roadLinks } from '../blocks/links';
 import type { Build } from '../types';
 import { arrangeTown, plateWorld, TOWN_COLUMNS, TOWN_ROWS, townWorld } from './town';
 

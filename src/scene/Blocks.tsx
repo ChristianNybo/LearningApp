@@ -16,12 +16,14 @@ import {
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { traitsOf } from '../blocks/catalog';
 import { paintFace, paintRoad } from '../blocks/faces';
-import { roadLinks } from '../blocks/roads';
+import { linksOf } from '../blocks/links';
+import { modelOf } from '../blocks/models';
 import { turnOf, typeOf } from '../blocks/placed';
 import type { Shape } from '../blocks/shapes';
 import { fromKey, GROUND_Y } from '../state/grid';
 import { useWorld } from '../state/world';
 import type { BlockType, Coordinates, Turn } from '../types';
+import { createModelGeometry } from './modelGeometry';
 import { createShapeGeometry } from './shapeGeometry';
 
 interface Cell extends Coordinates {
@@ -54,7 +56,7 @@ function toTexture(picture: HTMLCanvasElement) {
   return map;
 }
 
-/** What instances are drawn together: a type, or something flat with the sides where a road goes on. */
+/** What instances are drawn together: a type, with the sides that a road or fence joins. Flat ones lie on the ground. */
 interface Kind {
   type: BlockType;
   isFlat: boolean;
@@ -68,6 +70,8 @@ function createLook({ type, isFlat, links }: Kind): Look {
     const offset = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
     return { geometry: flat, material: new MeshLambertMaterial({ map, ...offset }) };
   }
+  const model = modelOf(type, links);
+  if (model) return { geometry: createModelGeometry(model), material: new MeshLambertMaterial({ vertexColors: true }) };
   const { isPlant, isSeeThrough, isGlowing, shape } = traitsOf(type);
   const texture = (face: 'side' | 'top') => toTexture(paintFace(type, face));
   if (isPlant) {
@@ -86,7 +90,7 @@ function createLook({ type, isFlat, links }: Kind): Look {
 
 /** Created the first time a block type is used, then kept. */
 const looks = new Map<string, Look>();
-const nameOf = ({ type, isFlat, links }: Kind) => (isFlat ? `${type}/${links}` : type);
+const nameOf = ({ type, isFlat, links }: Kind) => `${type}/${isFlat}/${links}`;
 function lookOf(kind: Kind) {
   const name = nameOf(kind);
   if (!looks.has(name)) looks.set(name, createLook(kind));
@@ -130,7 +134,7 @@ export function Blocks() {
       const cell = fromKey(key);
       const type = typeOf(block);
       const isFlat = cell.y === GROUND_Y;
-      const kind = { type, isFlat, links: type === 'road' ? roadLinks(blocks, cell.x, cell.z) : 0 };
+      const kind = { type, isFlat, links: linksOf(blocks, type, cell) };
       const name = nameOf(kind);
       if (!found.has(name)) found.set(name, { kind, cells: [] });
       found.get(name)!.cells.push({ ...cell, turn: turnOf(block) });

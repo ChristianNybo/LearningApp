@@ -66,6 +66,11 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] A tile lies flat on the ground and costs one block. Another kind of tile replaces it for free, and *Fjern* gives the block back.
 - [ ] Roads join up by themselves, and blocks can stand on tiles.
 
+**Fences, zoo and animals**
+- [ ] Fences join each other and walls, and gates turn to fit. Only gates can be walked through.
+- [ ] Animals look at the child when placed, *Drej* turns them, and large ones need the room they fill.
+- [ ] An animal behind a fence can be tapped between the bars, and *Fjern* removes a large one from any side.
+
 **Min by**
 - [ ] With two builds or more, *Min by* in the picture menu shows them all side by side, from above and in walking mode.
 - [ ] *Flyt huse* swaps two plots with two taps, and the town is the same after closing the game.
@@ -73,7 +78,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 
 **Voice**
 - [ ] The recorded Danish voice is used everywhere, also offline and with the iPhone's silent switch on.
-- [ ] Every letter is said clearly. `npm run voice -- --redo "g|t"` records letters again (see `tools/record-voice.mjs`).
+- [ ] Letters, and questions that name one, are said by the phone's own voice, and everything else by the recorded one.
 
 **Shop**
 - [ ] The pink button by the blocks opens the shop. Tapping a pack says its price, and buying takes a second tap.
@@ -96,7 +101,8 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 
 Wishes from playtesting, not planned in detail yet:
 
-- **Clearer single letters.** The recorded voice says whole sentences well, but letters on their own are not good enough. Options: record them ourselves, or try another voice or spelled-out letter names.
+- **Recorded single letters.** They are said by the phone's own voice for now, because the recorded voice was unclear on letters alone. Recording them ourselves would be the best fix.
+- **Moving animals.** They stand still for now.
 - **Build across plates.** *Min by* shows the builds together, but each is still built on its own plate.
 
 ## Vision & Design Principles

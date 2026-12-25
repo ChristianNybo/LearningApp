@@ -4,7 +4,7 @@ import type { Shape } from './shapes';
 /** Blocks every child has from the start. */
 export const STARTER_BLOCKS: readonly BlockType[] = ['grass', 'wood', 'brick', 'glass', 'roof', 'door'];
 
-export const PACK_IDS = ['colors', 'garden', 'roofs', 'floors', 'castle', 'candy', 'magic'] as const;
+export const PACK_IDS = ['colors', 'garden', 'roofs', 'floors', 'fences', 'castle', 'candy', 'magic', 'zoo', 'animals'] as const;
 export type PackId = (typeof PACK_IDS)[number];
 
 export interface Pack {
@@ -20,9 +20,12 @@ export const PACKS: readonly Pack[] = [
   { id: 'garden', price: 16, blocks: ['flower', 'leaves', 'log', 'water'] },
   { id: 'roofs', price: 16, blocks: ['woodstairs', 'stonestairs', 'roofslope', 'redslope'] },
   { id: 'floors', price: 16, blocks: ['road', 'pavement', 'woodfloor', 'checkerfloor'] },
+  { id: 'fences', price: 16, blocks: ['woodfence', 'whitefence', 'hedge', 'gate'] },
   { id: 'castle', price: 24, blocks: ['stone', 'gold', 'banner', 'bookshelf'] },
   { id: 'candy', price: 24, blocks: ['chocolate', 'candycane', 'cake', 'sprinkles'] },
   { id: 'magic', price: 32, blocks: ['rainbow', 'star', 'lamp', 'diamond'] },
+  { id: 'zoo', price: 32, blocks: ['bars', 'bardoor', 'rock', 'hay', 'sand', 'snow', 'jungle', 'pawsign'] },
+  { id: 'animals', price: 32, blocks: ['elephant', 'giraffe', 'lion', 'zebra', 'monkey', 'penguin', 'cow', 'pig'] },
 ];
 
 /** What a child can build with. Unlimited blocks also means every pack. */
@@ -32,7 +35,11 @@ export const availableBlocks = (ownedPacks: readonly PackId[], creativeMode: boo
 ];
 
 interface Traits {
-  /** Set for blocks that are not a whole cube. These can be turned. */
+  /** Built from small boxes. Fences join up by themselves, and figures can be turned. */
+  model?: 'fence' | 'figure';
+  /** Cells filled by a large figure: width, height and length. */
+  size?: readonly [number, number, number];
+  /** Stairs and slopes, which can be turned. */
   shape?: Shape;
   /** Covers the ground without any height. */
   isTile?: boolean;
@@ -57,6 +64,24 @@ const TRAITS: Partial<Record<BlockType, Traits>> = {
   pavement: { isTile: true },
   woodfloor: { isTile: true },
   checkerfloor: { isTile: true },
+  woodfence: { model: 'fence' },
+  whitefence: { model: 'fence' },
+  hedge: { model: 'fence' },
+  gate: { model: 'fence', isPassable: true },
+  bars: { model: 'fence' },
+  bardoor: { model: 'fence', isPassable: true },
+  sand: { isTile: true },
+  snow: { isTile: true },
+  jungle: { isPlant: true, isSeeThrough: true, isPassable: true },
+  pawsign: { model: 'figure' },
+  elephant: { model: 'figure', size: [2, 2, 3] },
+  giraffe: { model: 'figure', size: [1, 4, 2] },
+  lion: { model: 'figure', size: [1, 1, 2] },
+  zebra: { model: 'figure', size: [1, 2, 2] },
+  monkey: { model: 'figure' },
+  penguin: { model: 'figure' },
+  cow: { model: 'figure', size: [1, 2, 2] },
+  pig: { model: 'figure' },
   woodstairs: { shape: 'stairs' },
   stonestairs: { shape: 'stairs' },
   roofslope: { shape: 'slope' },
@@ -64,3 +89,5 @@ const TRAITS: Partial<Record<BlockType, Traits>> = {
 };
 
 export const traitsOf = (type: BlockType): Traits => TRAITS[type] ?? {};
+
+export const isTurnable = (type: BlockType) => traitsOf(type).shape !== undefined || traitsOf(type).model === 'figure';

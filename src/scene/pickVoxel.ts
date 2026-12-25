@@ -1,8 +1,11 @@
 import { traitsOf } from '../blocks/catalog';
+import { linksOf } from '../blocks/links';
+import { touchBoxes, type Box } from '../blocks/models';
 import { turnOf, typeOf } from '../blocks/placed';
+import { occupantOf } from '../blocks/space';
 import { surfaceHeight } from '../blocks/shapes';
-import { GRID_SIZE, MAX_HEIGHT, isInBounds, toKey } from '../state/grid';
-import type { BlockMap, Coordinates, PlacedBlock } from '../types';
+import { fromKey, GRID_SIZE, MAX_HEIGHT, isInBounds, toKey } from '../state/grid';
+import type { BlockMap, Coordinates } from '../types';
 
 type Vec3 = Coordinates;
 
@@ -18,9 +21,33 @@ const LIMIT: Vec3 = { x: GRID_SIZE, y: MAX_HEIGHT, z: GRID_SIZE };
 
 const SAMPLES = 12;
 
-/** Whether the ray meets stairs or a slope on its way through the cell, and not just the air above it. */
-function touchesShape(block: PlacedBlock, cell: Vec3, origin: Vec3, direction: Vec3, from: number, to: number) {
-  const { shape } = traitsOf(typeOf(block));
+/** Whether the ray meets a box somewhere between two points along it. */
+function meetsBox(box: Box, base: Vec3, origin: Vec3, direction: Vec3, from: number, to: number) {
+  let [near, far] = [from, to];
+  AXES.forEach((axis, i) => {
+    const low = base[axis] + (box[i] as number) - origin[axis];
+    const high = base[axis] + (box[i + 3] as number) - origin[axis];
+    const d = direction[axis];
+    if (d === 0) {
+      if (low > 0 || high < 0) far = -Infinity;
+      return;
+    }
+    near = Math.max(near, Math.min(low / d, high / d));
+    far = Math.min(far, Math.max(low / d, high / d));
+  });
+  return near <= far;
+}
+
+/** Whether the ray meets the block on its way through the cell, and not just the air around it. */
+function touches(blocks: BlockMap, { key, block }: Occupant, cell: Vec3, origin: Vec3, direction: Vec3, from: number, to: number) {
+  const type = typeOf(block);
+  const { shape, model } = traitsOf(type);
+  if (model) {
+    const base = fromKey(key);
+    return touchBoxes(type, turnOf(block), linksOf(blocks, type, base)).some((box) =>
+      meetsBox(box, base, origin, direction, from, to),
+    );
+  }
   if (!shape) return true;
   const inside = (n: number) => Math.min(1, Math.max(0, n));
   for (let i = 0; i <= SAMPLES; i++) {
@@ -30,6 +57,8 @@ function touchesShape(block: PlacedBlock, cell: Vec3, origin: Vec3, direction: V
   }
   return false;
 }
+
+type Occupant = NonNullable<ReturnType<typeof occupantOf>>;
 
 /** Walks a ray cell by cell through the grid and returns the first block or ground cell it meets. */
 export function pickVoxel(origin: Vec3, direction: Vec3, blocks: BlockMap): VoxelPick | null {
@@ -74,14 +103,16 @@ export function pickVoxel(origin: Vec3, direction: Vec3, blocks: BlockMap): Voxe
 
   let entered = tEnter;
   while (isInBounds(cell)) {
-    const block = blocks[toKey(cell)];
+    const occupant = occupantOf(blocks, cell);
     const axis = tNext.x < tNext.y ? (tNext.x < tNext.z ? 'x' : 'z') : tNext.y < tNext.z ? 'y' : 'z';
     // `previous` is null only when the camera itself is inside this cell.
-    if (previous && block && touchesShape(block, cell, origin, direction, entered, tNext[axis])) {
-      return { block: { ...cell }, place: isInBounds(previous) ? previous : null };
+    // Looking through a fence at its own ground still counts as the fence, because nothing else fits there.
+    const isLeavingDown = axis === 'y' && cell.y === 0 && direction.y < 0;
+    if (previous && occupant && (isLeavingDown || touches(blocks, occupant, cell, origin, direction, entered, tNext[axis]))) {
+      return { block: fromKey(occupant.key), place: isInBounds(previous) ? previous : null };
     }
-    // The air above a slope is not a place to build, so stay with the cell before it.
-    if (!block || !previous) previous = { ...cell };
+    // The air around a slope or an animal is not a place to build, so stay with the cell before it.
+    if (!occupant || !previous) previous = { ...cell };
     entered = tNext[axis];
     cell[axis] += step[axis];
     tNext[axis] += tDelta[axis];

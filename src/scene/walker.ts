@@ -1,5 +1,6 @@
 import { traitsOf } from '../blocks/catalog';
 import { turnOf, typeOf } from '../blocks/placed';
+import { occupantOf } from '../blocks/space';
 import { walkHeight } from '../blocks/shapes';
 import { MAX_HEIGHT, toKey } from '../state/grid';
 import { PLATE_BOUNDS, type Bounds } from '../state/town';
@@ -22,6 +23,7 @@ const EYE_HEIGHT = 1.5;
 const HEADROOM = 0.2;
 /** Free height needed to get through, just under one block. */
 const BODY_HEIGHT = 0.95;
+const MODEL_HEIGHT = 1.5;
 const EPSILON = 0.001;
 /** How far outside the grid the child can walk, to see the build from the outside. */
 const OUTSIDE = 4;
@@ -31,10 +33,12 @@ const OUTSIDE = 4;
  * and water can be walked through, so even a house with a single door block can be entered.
  */
 function topOf(blocks: BlockMap, [cx, cz]: Column, y: number, x: number, z: number): number | null {
-  const block = blocks[toKey({ x: cx, y, z: cz })];
+  const block = occupantOf(blocks, { x: cx, y, z: cz })?.block;
   if (block === undefined) return null;
-  const { isPassable, shape } = traitsOf(typeOf(block));
+  const { isPassable, shape, model } = traitsOf(typeOf(block));
   if (isPassable) return null;
+  // Too high to step onto, so that a fence keeps the child out and animals are not climbed.
+  if (model) return y + MODEL_HEIGHT;
   if (!shape) return y + 1;
   // Next to the block, its nearest edge counts.
   const inside = (n: number) => Math.min(1, Math.max(0, n));

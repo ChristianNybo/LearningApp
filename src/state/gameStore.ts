@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode, Town, Turn } from '../types';
-import { availableBlocks, PACKS, STARTER_BLOCKS, traitsOf, type PackId } from '../blocks/catalog';
+import { availableBlocks, PACKS, STARTER_BLOCKS, isTurnable, traitsOf, type PackId } from '../blocks/catalog';
+import { cellsOf, occupantOf } from '../blocks/space';
 import { placed, turnOf, typeOf } from '../blocks/placed';
 import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
 import { DEFAULT_SETTINGS } from './settings';
@@ -23,7 +24,7 @@ interface GameState {
   settings: GameSettings;
   /** Block packs bought in the shop. */
   ownedPacks: PackId[];
-  /** Cell of the stairs or roof that was placed last. It decides the direction of the next one. */
+  /** Cell of the last block that can be turned. Stairs and roofs beside it get the same direction. */
   lastTurnable: string | null;
   /** Counts attempts to build with an empty pool, so the HUD can react gently. */
   emptyPoolNudges: number;
@@ -31,10 +32,11 @@ interface GameState {
   selectBlock: (type: BlockType) => void;
   /**
    * Returns true if a block was placed. `facing` is the way the child looks: stairs and roofs rise
-   * that way, unless they are placed next to the last one, which they then line up with.
+   * that way, unless they are placed next to the last one, which they then line up with. Animals
+   * look back at the child.
    */
   placeBlock: (at: Coordinates, facing?: Turn) => boolean;
-  /** Turns the stairs or roof that was placed last. */
+  /** Turns the stairs, roof or animal that was placed last. Skips directions without room for it. */
   turnLast: () => void;
   /** Returns true if a block was removed. */
   breakBlock: (at: Coordinates) => boolean;
@@ -67,7 +69,15 @@ export const currentBuilds = ({
 /** The block at a cell, if it is one that can be turned. */
 export function turnableAt(blocks: BlockMap, key: string | null) {
   const block = key === null ? undefined : blocks[key];
-  return block !== undefined && traitsOf(typeOf(block)).shape ? block : undefined;
+  return block !== undefined && isTurnable(typeOf(block)) ? block : undefined;
+}
+
+/** Whether there is room for a block. `ignore` is the cell of a block that is only being turned. */
+function fits(blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates, ignore?: string) {
+  return cellsOf(type, turn, at).every((cell) => {
+    const occupant = occupantOf(blocks, cell);
+    return isInBounds(cell) && (occupant === null || occupant.key === ignore);
+  });
 }
 
 /** Also diagonally, so that a staircase keeps its direction. */
@@ -100,19 +110,23 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const { shape, isTile } = traitsOf(selectedBlock);
     // A floor tile can be swapped for another kind, which costs nothing extra.
     const isSwap = isTile === true && blocks[key] !== undefined && blocks[key] !== selectedBlock;
-    if (!(isTile ? isGroundCell(at) : isInBounds(at)) || (blocks[key] && !isSwap)) return false;
+    if (!(isTile ? isGroundCell(at) : isInBounds(at)) || (occupantOf(blocks, at) && !isSwap)) return false;
     const isFree = settings.creativeMode || isSwap;
     if (!isFree && inventory <= 0) {
       set({ emptyPoolNudges: emptyPoolNudges + 1 });
       return false;
     }
-    const isTurnable = shape !== undefined;
     const last = turnableAt(blocks, lastTurnable);
-    const turn = last && isNextTo(at, fromKey(lastTurnable!)) ? turnOf(last) : facing;
+    const wanted = shape && last && isNextTo(at, fromKey(lastTurnable!)) ? turnOf(last) : facing;
+    // A large animal near a wall or the edge looks another way if that gives it room.
+    const turn = ([0, 1, 3, 2] as const)
+      .map((more) => ((wanted + more) % 4) as Turn)
+      .find((option) => isTile || fits(blocks, selectedBlock, option, at));
+    if (turn === undefined) return false;
     set({
-      blocks: { ...blocks, [key]: isTurnable ? placed(selectedBlock, turn) : selectedBlock },
+      blocks: { ...blocks, [key]: isTurnable(selectedBlock) ? placed(selectedBlock, turn) : selectedBlock },
       inventory: isFree ? inventory : inventory - 1,
-      lastTurnable: isTurnable ? key : lastTurnable,
+      lastTurnable: isTurnable(selectedBlock) ? key : lastTurnable,
     });
     return true;
   },
@@ -121,8 +135,12 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const { blocks, lastTurnable } = get();
     const last = turnableAt(blocks, lastTurnable);
     if (!last) return;
-    const turn = ((turnOf(last) + 1) % 4) as Turn;
-    set({ blocks: { ...blocks, [lastTurnable!]: placed(typeOf(last), turn) } });
+    const type = typeOf(last);
+    const turn = [1, 2, 3]
+      .map((more) => ((turnOf(last) + more) % 4) as Turn)
+      .find((option) => fits(blocks, type, option, fromKey(lastTurnable!), lastTurnable!));
+    if (turn === undefined) return;
+    set({ blocks: { ...blocks, [lastTurnable!]: placed(type, turn) } });
   },
 
   breakBlock: (at) => {

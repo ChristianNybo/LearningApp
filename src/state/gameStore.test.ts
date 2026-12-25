@@ -180,3 +180,24 @@ test('moving a build in the town swaps the two plots', () => {
   store().deleteBuild(1);
   expect(store().town.slice(0, 2)).toEqual([2, null]);
 });
+
+test('a large animal costs one block, keeps its room and can be removed', () => {
+  store().selectBlock('elephant');
+  expect(store().placeBlock({ x: 5, y: 0, z: 5 }, 0)).toBe(true);
+  expect(store().inventory).toBe(STARTING_BLOCKS - 1);
+  store().selectBlock('wood');
+  expect(store().placeBlock({ x: 6, y: 1, z: 3 })).toBe(false);
+  store().breakBlock({ x: 5, y: 0, z: 5 });
+  expect(store()).toMatchObject({ blocks: {}, inventory: STARTING_BLOCKS });
+});
+
+test('an animal at the edge turns to where there is room, and is not placed without any', () => {
+  store().selectBlock('lion');
+  expect(store().placeBlock({ x: 5, y: 0, z: 0 }, 0)).toBe(true);
+  expect(store().blocks['5,0,0']).not.toBe('lion:0');
+  store().clearWorld();
+  store().selectBlock('wood');
+  for (const [x, z] of [[4, 5], [6, 5], [5, 4], [5, 6]] as const) store().placeBlock({ x, y: 0, z });
+  store().selectBlock('lion');
+  expect(store().placeBlock({ x: 5, y: 0, z: 5 }, 0)).toBe(false);
+});

@@ -6,10 +6,10 @@ import { daDK } from '../i18n/da-DK';
 import { DEFAULT_SETTINGS } from '../state/settings';
 import { allSentences } from './lines';
 import recorded from './da-DK.json';
-import { clipKey, sentencesOf } from './sentences';
+import { clipKey, saysLetter, sentencesOf } from './sentences';
 
 const known = allSentences(daDK);
-const unknown = (text: string) => sentencesOf(text).filter((sentence) => !known.has(clipKey(sentence)));
+const unknown = (text: string) => sentencesOf(text).filter((sentence) => !saysLetter(sentence) && !known.has(clipKey(sentence)));
 
 test('punctuation and capitals do not matter when finding a clip', () => {
   expect(sentencesOf('s. sol! Flot!').map(clipKey)).toEqual(['s', 'sol', 'flot']);
@@ -46,6 +46,11 @@ test('everything the shop can say is on the recording list', () => {
     for (let count = 1; count <= price; count++) expect(unknown(shop.missing(name, count))).toEqual([]);
     expect(unknown(`${shop.offer(name, price)} ${shop.bought(name)}`)).toEqual([]);
   }
+});
+
+test('letters are left to the phone', () => {
+  expect([...known.keys()].filter(saysLetter)).toEqual([]);
+  expect(['s.', 'Find bogstavet å.', '7.', 'is.'].map(saysLetter)).toEqual([true, true, false, false]);
 });
 
 test('the recordings match the recording list', () => {

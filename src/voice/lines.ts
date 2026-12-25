@@ -9,15 +9,16 @@ const MAX_CHOICE = MAX_NUMBER + 3;
 
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 
-/** Every sentence the game can say, once each, by clip key. This is what gets recorded. */
+/**
+ * Every sentence the game can say, once each, by clip key. This is what gets recorded.
+ * Sentences that say a letter are left out: the phone's voice says those more clearly.
+ */
 export function allSentences(strings: Strings): Map<string, string> {
   const { shop } = strings;
-  const letters = strings.letters.map((letter) => letter.toLowerCase());
   const words = strings.words.map(({ text }) => text.toLowerCase());
   const highestPrice = Math.max(...PACKS.map(({ price }) => price));
 
   const texts = [
-    ...letters.flatMap((letter) => [`${letter}.`, strings.findLetter(letter), strings.firstPicture(letter)]),
     ...words.flatMap((word) => [`${word}.`, strings.firstLetter(word), strings.spellWord(word)]),
     ...range(0, MAX_CHOICE).map((n) => `${n}.`),
     ...strings.praise,

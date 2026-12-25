@@ -1,4 +1,5 @@
 import type { LocaleCode } from '../types';
+import { sentencesOf } from '../voice/sentences';
 import { createRecordedSpeech } from './recordedSpeech';
 
 export interface SpeechService {
@@ -62,7 +63,18 @@ function createWebSpeech(): SpeechService {
 
 const silentSpeech: SpeechService = { unlock() {}, speak: () => Promise.resolve(), cancel() {} };
 
-/** Recorded clips, with the phone's own voice for anything that has not been recorded. */
+/** Neighbouring sentences that the same voice can say. */
+function inParts(text: string, isRecorded: (sentence: string) => boolean) {
+  const parts: { isRecorded: boolean; words: string }[] = [];
+  for (const sentence of sentencesOf(text)) {
+    const last = parts.at(-1);
+    if (last?.isRecorded === isRecorded(sentence)) last.words += ` ${sentence}`;
+    else parts.push({ isRecorded: isRecorded(sentence), words: sentence });
+  }
+  return parts;
+}
+
+/** Recorded clips, with the phone's own voice for letters and anything else that has not been recorded. */
 function createSpeech(): SpeechService {
   const phone = 'speechSynthesis' in window ? createWebSpeech() : silentSpeech;
   const recorded = createRecordedSpeech();
@@ -78,8 +90,15 @@ function createSpeech(): SpeechService {
     async speak(text, locale) {
       cancel();
       const mine = turn;
-      const isDone = await recorded.speak(text, locale);
-      if (!isDone && mine === turn) await phone.speak(text, locale);
+      const isReady = await recorded.isReady(locale);
+      if (mine !== turn) return;
+      if (!isReady) return phone.speak(text, locale);
+      for (const { isRecorded, words } of inParts(text, recorded.has)) {
+        const isDone = isRecorded && (await recorded.speak(words, locale));
+        if (mine !== turn) return;
+        if (!isDone) await phone.speak(words, locale);
+        if (mine !== turn) return;
+      }
     },
   };
 }

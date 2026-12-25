@@ -96,7 +96,10 @@ export function plateWorld(blocks: BlockMap, town: Town, builds: Build[], curren
       const edge = dx + dz > 0 ? 0 : GRID_SIZE - 1;
       const [x, z] = dx === 0 ? [along, edge] : [edge, along];
       const standing = neighbour.blocks[toKey({ x, y: 0, z })];
-      const isShown = standing && !traitsOf(typeOf(standing)).isPlant && !traitsOf(typeOf(standing)).isSeeThrough;
+      const { model, isPlant, isSeeThrough } = standing ? traitsOf(typeOf(standing)) : {};
+      // Fences are shown as they are, so that they join up across the edge.
+      if (standing && model === 'fence') strips[toKey({ x: x + dx * GRID_SIZE, y: 0, z: z + dz * GRID_SIZE })] = standing;
+      const isShown = standing && !model && !isPlant && !isSeeThrough;
       const block = isShown ? standing : neighbour.blocks[toKey({ x, y: GROUND_Y, z })];
       if (block) strips[toKey({ x: x + dx * GRID_SIZE, y: GROUND_Y, z: z + dz * GRID_SIZE })] = typeOf(block);
     }

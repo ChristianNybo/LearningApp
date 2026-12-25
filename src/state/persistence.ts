@@ -1,5 +1,5 @@
 import { BLOCK_TYPES, type BlockMap, type BlockType, type Build, type Coordinates, type GameSettings, type PlacedBlock, type Town } from '../types';
-import { availableBlocks, PACK_IDS, traitsOf, type PackId } from '../blocks/catalog';
+import { availableBlocks, isTurnable, PACK_IDS, traitsOf, type PackId } from '../blocks/catalog';
 import { typeOf } from '../blocks/placed';
 import { currentBuilds, STARTING_BLOCKS, useGameStore } from './gameStore';
 import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
@@ -33,7 +33,7 @@ const isBlockType = (value: unknown): value is BlockType => BLOCK_TYPES.includes
 function isPlacedBlock(value: unknown): value is PlacedBlock {
   if (typeof value !== 'string') return false;
   const [type, turn] = value.split(/:(?=[1-3]$)/);
-  return isBlockType(type) && (turn === undefined || traitsOf(type).shape !== undefined);
+  return isBlockType(type) && (turn === undefined || isTurnable(type));
 }
 
 /** Floor tiles belong on the ground, and everything else above it. */

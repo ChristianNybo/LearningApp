@@ -47,6 +47,12 @@ export function createRecordedSpeech() {
 
   return {
     cancel,
+    has: (sentence: string) => INDEX[clipKey(sentence)] !== undefined,
+    /** False until the recordings have been downloaded and sound is allowed. */
+    async isReady(locale: LocaleCode) {
+      load();
+      return locale === 'da-DK' && (await runningAudio()) !== null && pack !== null;
+    },
     /** Resolves to false when it cannot say this, so that the phone's own voice can. */
     async speak(text: string, locale: LocaleCode): Promise<boolean> {
       cancel();

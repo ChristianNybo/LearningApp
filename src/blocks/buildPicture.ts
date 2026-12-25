@@ -3,7 +3,9 @@ import type { BlockMap, BlockType } from '../types';
 import { traitsOf } from './catalog';
 import { drawShape } from './drawShape';
 import { FACE_SIZE, paintFace, paintRoad } from './faces';
-import { roadLinks } from './roads';
+import { drawModel } from './drawModel';
+import { modelOf, turnBox } from './models';
+import { linksOf, roadLinks } from './links';
 import { turnOf, typeOf } from './placed';
 
 const WIDTH = 320;
@@ -73,8 +75,8 @@ export function buildPicture(blocks: BlockMap): string {
   const hides = (x: number, y: number, z: number) => {
     const block = blocks[toKey({ x, y, z })];
     if (block === undefined) return false;
-    const { isSeeThrough, shape } = traitsOf(typeOf(block));
-    return !isSeeThrough && !shape;
+    const { isSeeThrough, shape, model } = traitsOf(typeOf(block));
+    return !isSeeThrough && !shape && !model;
   };
 
   for (const { x, z, type } of cells.filter(({ y }) => y === GROUND_Y)) {
@@ -91,6 +93,13 @@ export function buildPicture(blocks: BlockMap): string {
       const [px, py] = at(x + 0.5, y, z + 0.5);
       const size = BLOCK_Y * scale;
       drawFace(face(type, 'side'), [px - size / 2, py - size], [px + size / 2, py - size], [px - size / 2, py], 0);
+      continue;
+    }
+    const model = modelOf(type, linksOf(blocks, type, { x, y, z }));
+    if (model) {
+      ctx.resetTransform();
+      const boxes = model.map((box) => turnBox(box, turn));
+      drawModel(ctx, boxes, ([dx, dy, dz]) => at(x + dx, y + dy, z + dz));
       continue;
     }
     const { shape } = traitsOf(type);

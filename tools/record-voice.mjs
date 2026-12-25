@@ -3,7 +3,7 @@
  * Only new sentences are recorded, so running it again is cheap.
  *
  *   CARTESIA_API_KEY=... node tools/record-voice.mjs            record what is missing
- *   CARTESIA_API_KEY=... node tools/record-voice.mjs --redo s   record "s" again ("|" between several)
+ *   CARTESIA_API_KEY=... node tools/record-voice.mjs --redo sol record "sol" again ("|" between several)
  *   node tools/record-voice.mjs --dry-run                       count what is missing
  *
  * The key is only read from the environment. Never write it in a file here: the repository is public.
@@ -39,9 +39,7 @@ function pronounceable(sentence) {
 
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-const isLetter = (key) => key.length === 1 && !/\d/.test(key);
-
-async function synthesize(transcript, speed) {
+async function synthesize(transcript) {
   for (let attempt = 1; ; attempt++) {
     const response = await fetch('https://api.cartesia.ai/tts/bytes', {
       method: 'POST',
@@ -55,7 +53,7 @@ async function synthesize(transcript, speed) {
         transcript,
         voice: { mode: 'id', id: VOICE_ID },
         language: 'da',
-        generation_config: { speed },
+        generation_config: { speed: 0.9 },
         output_format: { container: 'raw', encoding: 'pcm_s16le', sample_rate: SAMPLE_RATE },
       }),
     });
@@ -76,23 +74,6 @@ function tidy(samples) {
   const cut = samples.slice(Math.max(0, first - margin), last + margin);
   const peak = cut.reduce((max, s) => Math.max(max, Math.abs(s)), 0);
   return cut.map((s) => (s * 29000) / peak);
-}
-
-/** Single letters vary a lot, so the second longest of five takes is used: neither clipped nor drawn out. */
-async function record(key, sentence) {
-  const takes = [];
-  let problem = null;
-  for (let i = 0; i < (isLetter(key) ? 5 : 1); i++) {
-    const samples = await synthesize(pronounceable(sentence), isLetter(key) ? 0.7 : 0.9);
-    try {
-      takes.push(tidy(samples));
-    } catch (error) {
-      problem = error;
-    }
-  }
-  if (takes.length === 0) throw problem;
-  takes.sort((a, b) => b.length - a.length);
-  return takes[1] ?? takes[0];
 }
 
 function toMp3(samples) {
@@ -121,7 +102,7 @@ const clips = new Map(Object.entries(index).map(([key, [start, size]]) => [key, 
 const redoAt = process.argv.indexOf('--redo');
 const redo = redoAt > 0 ? process.argv[redoAt + 1].split('|') : [];
 const todo = [...sentences].filter(([key]) => !clips.has(key) || redo.includes(key));
-const characters = todo.reduce((sum, [key, sentence]) => sum + pronounceable(sentence).length * (isLetter(key) ? 5 : 1), 0);
+const characters = todo.reduce((sum, [, sentence]) => sum + pronounceable(sentence).length, 0);
 console.log(`${sentences.size} sentences, ${todo.length} to record, about ${characters} credits`);
 
 async function save() {
@@ -147,7 +128,7 @@ await Promise.all(
     while (queue.length > 0 && !failure) {
       const [key, sentence] = queue.shift();
       try {
-        clips.set(key, await toMp3(await record(key, sentence)));
+        clips.set(key, await toMp3(tidy(await synthesize(pronounceable(sentence)))));
       } catch (error) {
         failure = new Error(`"${sentence}": ${error.message}`);
       }

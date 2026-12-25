@@ -1,7 +1,10 @@
 import type { BlockType } from '../types';
 import { traitsOf } from './catalog';
 import { drawShape } from './drawShape';
-import { ROAD_SIDES } from './roads';
+import { SIDES } from './links';
+import { drawModel } from './drawModel';
+import { modelOf } from './models';
+import type { Point3 } from './shapes';
 
 export const FACE_SIZE = 64;
 const S = FACE_SIZE;
@@ -343,8 +346,8 @@ const road =
   (ctx) => {
     fill(ctx, '#6d747c');
     speckle(ctx, '#7b828a', 12);
-    const linked = ROAD_SIDES.filter(({ bit }) => links & bit);
-    for (const { bit, dx, dz } of ROAD_SIDES) {
+    const linked = SIDES.filter(({ bit }) => links & bit);
+    for (const { bit, dx, dz } of SIDES) {
       ctx.save();
       ctx.translate(S / 2, S / 2);
       // Turn this side to the top of the picture.
@@ -386,9 +389,69 @@ const checkers: Painter = (ctx) => {
   for (let i = 0; i < 8; i++) ctx.fillRect(((i % 2) * 2 + (Math.floor(i / 2) % 2)) * 16, Math.floor(i / 2) * 16, 16, 16);
 };
 
+const rock: Painter = (ctx) => {
+  fill(ctx, '#8b8579');
+  for (const [color, points] of [
+    ['#a19b8e', [[0, 0], [38, 0], [26, 24], [0, 30]]],
+    ['#777165', [[38, 0], [64, 0], [64, 34], [44, 40], [26, 24]]],
+    ['#958f82', [[0, 30], [26, 24], [44, 40], [30, 64], [0, 64]]],
+  ] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    for (const [x, y] of points) ctx.lineTo(x, y);
+    ctx.fill();
+  }
+  rim(ctx, 'rgba(0,0,0,0.12)');
+};
+
+const haySide: Painter = (ctx) => {
+  fill(ctx, '#e3bd4f');
+  for (let i = 0; i < 26; i++) {
+    ctx.fillStyle = i % 2 ? '#f2d477' : '#c99c33';
+    ctx.fillRect((i * 29) % 54, (i * 19) % 62, 12, 2);
+  }
+  ctx.fillStyle = '#b5452f';
+  ctx.fillRect(14, 0, 4, S);
+  ctx.fillRect(46, 0, 4, S);
+  rim(ctx);
+};
+
+/** Without a rim, so that larger areas look like one surface. */
+const sand: Painter = (ctx) => {
+  fill(ctx, '#f0d79a');
+  speckle(ctx, '#e4c680', 9);
+  speckle(ctx, '#f8e6b8', 5, 20);
+};
+
+const snow: Painter = (ctx) => {
+  fill(ctx, '#f4f9ff');
+  speckle(ctx, '#dfeaf7', 9);
+};
+
+const jungle: Painter = (ctx) => {
+  ctx.clearRect(0, 0, S, S);
+  for (const [tipX, tipY, color] of [
+    [8, 22, '#2f8a3c'],
+    [56, 22, '#2f8a3c'],
+    [18, 6, '#3fa84d'],
+    [46, 6, '#3fa84d'],
+    [32, 2, '#58c565'],
+  ] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(29, S);
+    ctx.quadraticCurveTo(tipX - 8, 34, tipX, tipY);
+    ctx.quadraticCurveTo(tipX + 14, 36, 35, S);
+    ctx.fill();
+  }
+};
+
+/** Models have no pictures of their own. This is only used if one is asked for by mistake. */
+const plain: Painter = (ctx) => fill(ctx, '#9aa5b1');
+
 const both = (painter: Painter) => ({ side: painter, top: painter });
 
-const PAINTERS: Record<BlockType, { side: Painter; top: Painter }> = {
+const PAINTERS: Partial<Record<BlockType, { side: Painter; top: Painter }>> = {
   grass: { side: grassSide, top: grassTop },
   wood: { side: planks, top: planks },
   brick: { side: bricks, top: bricks },
@@ -397,6 +460,11 @@ const PAINTERS: Record<BlockType, { side: Painter; top: Painter }> = {
   pavement: both(pavement),
   woodfloor: both(woodFloor),
   checkerfloor: both(checkers),
+  rock: both(rock),
+  hay: both(haySide),
+  sand: both(sand),
+  snow: both(snow),
+  jungle: both(jungle),
   woodstairs: both(planks),
   stonestairs: both(stone),
   roofslope: { side: planks, top: roofTiles },
@@ -432,7 +500,7 @@ function paint(painter: Painter): HTMLCanvasElement {
   return canvas;
 }
 
-export const paintFace = (type: BlockType, face: 'side' | 'top') => paint(PAINTERS[type][face]);
+export const paintFace = (type: BlockType, face: 'side' | 'top') => paint(PAINTERS[type]?.[face] ?? plain);
 
 /** A road tile that joins the roads on some of its sides. See `roadLinks`. */
 export const paintRoad = (links: number) => paint(road(links));
@@ -463,6 +531,20 @@ export function blockIcon(type: BlockType): string {
 
   if (traitsOf(type).isPlant) {
     ctx.drawImage(side, 10, 6, 108, 108);
+    return remember(canvas);
+  }
+
+  const model = modelOf(type);
+  if (model) {
+    const flat = ([x, y, z]: Point3) => [(x - z) * halfW, (x + z) * slope - y * height] as const;
+    const corners = model.flatMap(([x0, y0, z0, x1, y1, z1]) => [flat([x0, y1, z0]), flat([x1, y0, z1]), flat([x1, y0, z0]), flat([x0, y0, z1])]);
+    const [xs, ys] = [corners.map(([x]) => x), corners.map(([, y]) => y)];
+    const [left, right, top, bottom] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+    const scale = Math.min(118 / (right - left), 118 / (bottom - top));
+    drawModel(ctx, model, (point) => {
+      const [x, y] = flat(point);
+      return [midX + (x - (left + right) / 2) * scale, midX + (y - (top + bottom) / 2) * scale];
+    });
     return remember(canvas);
   }
 

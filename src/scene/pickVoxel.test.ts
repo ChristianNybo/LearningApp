@@ -61,3 +61,7 @@ test('a floor tile can be removed, and built on', () => {
     place: { x: 3, y: 0, z: 4 },
   });
 });
+
+test('the back of a large animal belongs to the animal', () => {
+  expect(pickVoxel({ x: 6.2, y: 30, z: 4.2 }, down, { '5,0,5': 'elephant:0' })?.block).toEqual({ x: 5, y: 0, z: 5 });
+});
