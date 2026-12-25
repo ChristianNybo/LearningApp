@@ -5,6 +5,8 @@ import type { BlockMap, BlockType, Coordinates, Turn } from '../types';
 import { fromKey, GRID_SIZE, MAX_HEIGHT, toKey } from './grid';
 
 const STEP_MS = 1100;
+/** Heavy, tall and short-legged animals take their time. */
+const SLOW_STEPS: Partial<Record<BlockType, number>> = { elephant: 1500, giraffe: 1400, penguin: 1700 };
 const TURN_MS = 800;
 const FALL_MS = 250;
 /** Time to stand still after being placed, turned or greeted, so the child can keep up. */
@@ -33,8 +35,10 @@ export interface Wanderer extends Position {
 export interface Pose extends Coordinates {
   /** In quarter turns. */
   turn: number;
-  /** From 0 to 1 through a step, or null when it is not walking. */
+  /** From 0 to 1 through a step, or from 1 to 0 when it backs out. Null when it stands still. */
   stride: number | null;
+  /** True when it only turns on the spot. */
+  isTurning: boolean;
 }
 
 /** The way an animal looks. It faces +z before it is turned. */
@@ -120,7 +124,7 @@ export function createHerd(random: () => number = Math.random) {
     const { at, turn } = animal;
     const [dx, dz] = FORWARD[turn];
     const ahead = (steps: number): Position => ({ at: { x: at.x + dx * steps, y: at.y, z: at.z + dz * steps }, turn });
-    const walk = (steps: number) => move(animal, ahead(steps), now, STEP_MS);
+    const walk = (steps: number) => move(animal, ahead(steps), now, SLOW_STEPS[animal.type] ?? STEP_MS);
 
     if (animal.stepsLeft > 0) {
       animal.stepsLeft--;
@@ -237,12 +241,15 @@ export function createHerd(random: () => number = Math.random) {
       const mix = (a: number, b: number) => a + (b - a) * t;
       // The short way round.
       const change = ((turn - from.turn + 6) % 4) - 2;
+      const [dx, dz] = FORWARD[turn];
+      const isBackwards = (at.x - from.at.x) * dx + (at.z - from.at.z) * dz < 0;
       return {
         x: mix(from.at.x, at.x),
         y: mix(from.at.y, at.y),
         z: mix(from.at.z, at.z),
         turn: from.turn + change * t,
-        stride: t < 1 && duration !== FALL_MS ? t : null,
+        stride: t < 1 && duration !== FALL_MS ? (isBackwards ? 1 - t : t) : null,
+        isTurning: turn !== from.turn,
       };
     },
 

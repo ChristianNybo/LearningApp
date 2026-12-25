@@ -38,21 +38,53 @@ interface MovingPart {
   boxes: Box[];
 }
 
+export interface Leg {
+  box: Box;
+  /** The hip. */
+  pivot: Point3;
+  /** Which side of the body it is on: 1 for +x, -1 for -x. */
+  side: 1 | -1;
+  /** Moves when the others rest. */
+  isOpposite: boolean;
+  /** Stretched out forwards when the animal rests, because it sits. */
+  sits?: boolean;
+}
+
 /** An animal in the parts that move on their own. */
 export interface Animal {
   body: Box[];
+  legs: Leg[];
+  /** Arms or flippers. */
+  arms?: MovingPart[];
+  /** How it walks, and how many times each leg moves on the way to the next cell. */
+  gait: { kind: 'walk' | 'waddle'; cycles: number };
   head: MovingPart;
   /** Hanging tails swing around z, and those that point backwards around y. */
   tail?: MovingPart & { swing: 'y' | 'z' };
 }
 
+/** The part of a pair on each side. */
+const sidesOf = (box: Box, middle?: number) =>
+  pair(box, middle).map((own): { box: Box; side: 1 | -1 } => ({ box: own, side: own[0] + own[3] > 2 * (middle ?? 0.5) ? 1 : -1 }));
+
+/** Four legs that move in diagonal pairs, with hips at the top. */
+const fourLegs = (back: Box, front: Box, middle?: number): Leg[] =>
+  [back, front].flatMap((leg, row) =>
+    sidesOf(leg, middle).map(({ box, side }) => ({
+      box,
+      side,
+      pivot: [(box[0] + box[3]) / 2, box[4], (box[2] + box[5]) / 2],
+      isOpposite: (side === 1) === (row === 0),
+    })),
+  );
+
 const ANIMALS: Partial<Record<BlockType, Animal>> = {
   elephant: {
     body: [
-      ...pair([0.4, 0, -1.6, 0.8, 0.7, -1.15, DARK_GREY], 1),
-      ...pair([0.4, 0, -0.4, 0.8, 0.7, 0.05, DARK_GREY], 1),
       [0.35, 0.7, -1.7, 1.65, 1.9, 0.1, GREY],
     ],
+    legs: fourLegs([0.4, 0, -1.6, 0.8, 0.7, -1.15, DARK_GREY], [0.4, 0, -0.4, 0.8, 0.7, 0.05, DARK_GREY], 1),
+    gait: { kind: 'walk', cycles: 1 },
     head: {
       pivot: [1, 1.45, 0.1],
       boxes: [
@@ -73,12 +105,12 @@ const ANIMALS: Partial<Record<BlockType, Animal>> = {
   },
   giraffe: {
     body: [
-      ...pair([0.2, 0, -0.8, 0.38, 1.5, -0.6, YELLOW]),
-      ...pair([0.2, 0, 0.1, 0.38, 1.5, 0.3, YELLOW]),
       ...striped([0.18, 1.5, -0.85, 0.82, 1.75, 0.35, ''], 'z', [YELLOW, SPOT, YELLOW, SPOT, YELLOW]),
       ...striped([0.18, 1.75, -0.85, 0.82, 2.0, 0.35, ''], 'z', [SPOT, YELLOW, SPOT, YELLOW, SPOT]),
       [0.18, 2.0, -0.85, 0.82, 2.2, 0.35, YELLOW],
     ],
+    legs: fourLegs([0.2, 0, -0.8, 0.38, 1.5, -0.6, YELLOW], [0.2, 0, 0.1, 0.38, 1.5, 0.3, YELLOW]),
+    gait: { kind: 'walk', cycles: 1 },
     head: {
       pivot: [0.5, 2.2, 0.2],
       boxes: [
@@ -100,10 +132,10 @@ const ANIMALS: Partial<Record<BlockType, Animal>> = {
   },
   lion: {
     body: [
-      ...pair([0.26, 0, -0.72, 0.42, 0.34, -0.54, GOLDEN]),
-      ...pair([0.26, 0, 0.08, 0.42, 0.34, 0.26, GOLDEN]),
       [0.24, 0.34, -0.75, 0.76, 0.8, 0.3, GOLDEN],
     ],
+    legs: fourLegs([0.26, 0, -0.72, 0.42, 0.34, -0.54, GOLDEN], [0.26, 0, 0.08, 0.42, 0.34, 0.26, GOLDEN]),
+    gait: { kind: 'walk', cycles: 2 },
     head: {
       pivot: [0.5, 0.6, 0.3],
       boxes: [
@@ -125,10 +157,10 @@ const ANIMALS: Partial<Record<BlockType, Animal>> = {
   },
   zebra: {
     body: [
-      ...pair([0.24, 0, -0.75, 0.4, 0.7, -0.57, WHITE]),
-      ...pair([0.24, 0, 0.08, 0.4, 0.7, 0.26, WHITE]),
       ...striped([0.2, 0.7, -0.8, 0.8, 1.28, 0.3, ''], 'z', [WHITE, BLACK, WHITE, BLACK, WHITE, BLACK, WHITE, BLACK, WHITE]),
     ],
+    legs: fourLegs([0.24, 0, -0.75, 0.4, 0.7, -0.57, WHITE], [0.24, 0, 0.08, 0.4, 0.7, 0.26, WHITE]),
+    gait: { kind: 'walk', cycles: 1 },
     head: {
       pivot: [0.5, 1.28, 0.19],
       boxes: [
@@ -152,9 +184,20 @@ const ANIMALS: Partial<Record<BlockType, Animal>> = {
     body: [
       [0.32, 0.04, 0.3, 0.68, 0.5, 0.58, BROWN],
       [0.38, 0.1, 0.58, 0.62, 0.44, 0.61, TAN],
-      ...pair([0.2, 0.08, 0.36, 0.32, 0.46, 0.54, BROWN]),
-      ...pair([0.28, 0, 0.61, 0.44, 0.12, 0.84, BROWN]),
     ],
+    // Reaches into the body, where the hip is.
+    legs: sidesOf([0.33, 0, 0.5, 0.46, 0.12, 0.84, BROWN]).map(({ box, side }) => ({
+      box,
+      side,
+      pivot: [(box[0] + box[3]) / 2, 0.06, 0.52],
+      isOpposite: side === 1,
+      sits: true,
+    })),
+    gait: { kind: 'walk', cycles: 2 },
+    arms: sidesOf([0.2, 0.08, 0.36, 0.32, 0.46, 0.54, BROWN]).map(({ box }) => ({
+      pivot: [(box[0] + box[3]) / 2, 0.42, 0.45],
+      boxes: [box],
+    })),
     head: {
       pivot: [0.5, 0.5, 0.46],
       boxes: [
@@ -176,11 +219,20 @@ const ANIMALS: Partial<Record<BlockType, Animal>> = {
   },
   penguin: {
     body: [
-      ...pair([0.3, 0, 0.42, 0.46, 0.06, 0.76, ORANGE]),
       [0.27, 0.06, 0.34, 0.73, 0.6, 0.62, BLACK],
       [0.33, 0.08, 0.62, 0.67, 0.58, 0.67, WHITE],
-      ...pair([0.18, 0.18, 0.4, 0.27, 0.56, 0.58, BLACK]),
     ],
+    legs: sidesOf([0.3, 0, 0.42, 0.46, 0.06, 0.76, ORANGE]).map(({ box, side }) => ({
+      box,
+      side,
+      pivot: [(box[0] + box[3]) / 2, 0.06, 0.5],
+      isOpposite: side === 1,
+    })),
+    gait: { kind: 'waddle', cycles: 2 },
+    arms: sidesOf([0.18, 0.18, 0.4, 0.27, 0.56, 0.58, BLACK]).map(({ box, side }) => ({
+      pivot: [side === 1 ? box[0] : box[3], 0.56, 0.49],
+      boxes: [box],
+    })),
     head: {
       pivot: [0.5, 0.6, 0.5],
       boxes: [
@@ -193,11 +245,11 @@ const ANIMALS: Partial<Record<BlockType, Animal>> = {
   },
   cow: {
     body: [
-      ...pair([0.2, 0, -0.75, 0.38, 0.55, -0.55, WHITE]),
-      ...pair([0.2, 0, 0.05, 0.38, 0.55, 0.25, WHITE]),
       [0.38, 0.45, -0.5, 0.62, 0.55, -0.2, PINK],
       ...striped([0.14, 0.55, -0.8, 0.86, 1.2, 0.3, ''], 'z', [WHITE, BLACK, BLACK, WHITE, WHITE, BLACK, WHITE]),
     ],
+    legs: fourLegs([0.2, 0, -0.75, 0.38, 0.55, -0.55, WHITE], [0.2, 0, 0.05, 0.38, 0.55, 0.25, WHITE]),
+    gait: { kind: 'walk', cycles: 1 },
     head: {
       pivot: [0.5, 1, 0.3],
       boxes: [
@@ -219,10 +271,10 @@ const ANIMALS: Partial<Record<BlockType, Animal>> = {
   },
   pig: {
     body: [
-      ...pair([0.27, 0, 0.12, 0.42, 0.2, 0.27, DARK_PINK]),
-      ...pair([0.27, 0, 0.48, 0.42, 0.2, 0.63, DARK_PINK]),
       [0.23, 0.2, 0.08, 0.77, 0.66, 0.66, PINK],
     ],
+    legs: fourLegs([0.27, 0, 0.12, 0.42, 0.2, 0.27, DARK_PINK], [0.27, 0, 0.48, 0.42, 0.2, 0.63, DARK_PINK]),
+    gait: { kind: 'walk', cycles: 3 },
     head: {
       pivot: [0.5, 0.5, 0.66],
       boxes: [
@@ -328,7 +380,10 @@ const gateTurn = (links: number): Turn => (links & (1 + 4) && !(links & LEFT_AND
 /** The boxes of a fence, sign or animal before it is turned, or null for all other blocks. */
 export function modelOf(type: BlockType, links = 0): Box[] | null {
   const animal = ANIMALS[type];
-  if (animal) return [...animal.body, ...animal.head.boxes, ...(animal.tail?.boxes ?? [])];
+  if (animal) {
+    const { body, legs, arms = [], head, tail } = animal;
+    return [...body, ...legs.map(({ box }) => box), ...arms.flatMap(({ boxes }) => boxes), ...head.boxes, ...(tail?.boxes ?? [])];
+  }
   const figure = FIGURES[type];
   if (figure) return figure;
   const gate = GATES[type];
