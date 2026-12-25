@@ -168,7 +168,7 @@ body {
   right: max(0.5rem, env(safe-area-inset-right));
 }
 
-.hotbar {
+.scroll-row {
   /* Also between the buttons, where touches would otherwise reach the canvas. */
   pointer-events: auto;
   overflow: auto hidden;
@@ -177,7 +177,7 @@ body {
   border-radius: 0.75rem;
 }
 
-.hotbar::-webkit-scrollbar {
+.scroll-row::-webkit-scrollbar {
   display: none;
 }
 

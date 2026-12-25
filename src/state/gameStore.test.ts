@@ -215,9 +215,6 @@ test('animals stand on blocks but never on each other', () => {
   const { inventory } = store();
   expect(place('monkey', 5, 2, 5)).toBe(false);
   expect(store().inventory).toBe(inventory);
-  // Under the pig, once its block is gone.
-  store().breakBlock({ x: 5, y: 0, z: 5 });
-  expect(place('monkey', 5, 0, 5)).toBe(false);
   // On the back of an elephant, away from the cell it is saved in.
   expect(place('elephant', 9, 0, 9)).toBe(true);
   expect(place('penguin', 10, 2, 7)).toBe(false);
@@ -229,10 +226,50 @@ test('a large animal does not turn in over another animal', () => {
   store().selectBlock('pig');
   store().placeBlock({ x: 6, y: 0, z: 5 });
   store().selectBlock('lion');
+  store().selectBlock('wood');
+  store().placeBlock({ x: 5, y: 0, z: 5 });
+  store().selectBlock('lion');
   store().placeBlock({ x: 5, y: 1, z: 5 }, 0);
   for (let i = 0; i < 4; i++) {
     store().turnLast();
     const turn = turnOf(store().blocks['5,1,5']!);
     expect(cellsOf('lion', turn, { x: 5, y: 1, z: 5 })).not.toContainEqual({ x: 6, y: 1, z: 5 });
   }
+});
+
+test('animals drop to the nearest surface instead of hanging in the air', () => {
+  store().selectBlock('wood');
+  store().placeBlock({ x: 3, y: 0, z: 3 });
+  store().placeBlock({ x: 3, y: 5, z: 3 });
+  store().selectBlock('pig');
+  store().placeBlock({ x: 3, y: 3, z: 3 });
+  store().placeBlock({ x: 8, y: 6, z: 8 });
+  expect(store().blocks).toMatchObject({ '3,1,3': 'pig', '8,0,8': 'pig' });
+  // Other blocks can still be placed anywhere.
+  expect(store().blocks).toHaveProperty(['3,5,3']);
+});
+
+test('an animal drops when the block under it is removed, and can still be turned', () => {
+  store().selectBlock('wood');
+  for (const y of [0, 1]) store().placeBlock({ x: 5, y, z: 5 });
+  store().selectBlock('elephant');
+  store().placeBlock({ x: 5, y: 2, z: 5 }, 0);
+  expect(store().blocks['5,2,5']).toBe('elephant');
+  store().breakBlock({ x: 5, y: 1, z: 5 });
+  expect(store().blocks).toEqual({ '5,0,5': 'wood', '5,1,5': 'elephant' });
+  store().breakBlock({ x: 5, y: 0, z: 5 });
+  store().turnLast();
+  expect(store().blocks).toEqual({ '5,0,5': 'elephant:1' });
+  expect(store().inventory).toBe(STARTING_BLOCKS - 1);
+});
+
+test('an animal stays put when it would drop onto another animal', () => {
+  store().selectBlock('pig');
+  store().placeBlock({ x: 5, y: 0, z: 5 });
+  store().selectBlock('wood');
+  store().placeBlock({ x: 5, y: 1, z: 5 });
+  store().selectBlock('monkey');
+  store().placeBlock({ x: 5, y: 2, z: 5 });
+  store().breakBlock({ x: 5, y: 1, z: 5 });
+  expect(store().blocks).toEqual({ '5,0,5': 'pig', '5,2,5': 'monkey' });
 });

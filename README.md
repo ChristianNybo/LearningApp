@@ -70,6 +70,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] Fences join each other and walls, and gates turn to fit. Only gates can be walked through.
 - [ ] Animals look at the child when placed, *Drej* turns them, and large ones need the room they fill.
 - [ ] Animals can stand on blocks, but not on other animals.
+- [ ] Animals never hang in the air. They drop to the nearest surface when placed, and when the block under them is removed.
 - [ ] An animal behind a fence can be tapped between the bars, and *Fjern* removes a large one from any side.
 
 **Min by**

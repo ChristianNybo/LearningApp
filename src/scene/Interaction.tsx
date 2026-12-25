@@ -5,6 +5,7 @@ import { traitsOf } from '../blocks/catalog';
 import { turnTowards } from '../blocks/placed';
 import { useGameStore } from '../state/gameStore';
 import { GROUND_Y } from '../state/grid';
+import { findSpot } from '../state/placement';
 import type { Coordinates, InteractionMode } from '../types';
 import { pickVoxel } from './pickVoxel';
 import { createTapTracker } from './tapTracker';
@@ -41,6 +42,11 @@ export function Interaction() {
   const hover = useRef<{ x: number; y: number } | null>(null);
   const activePulse = useRef<{ at: Coordinates; mode: InteractionMode; start: number } | null>(null);
 
+  const facing = useRef(() => {
+    camera.getWorldDirection(ahead);
+    return turnTowards(ahead.x, ahead.z);
+  }).current;
+
   const targetAt = useRef((clientX: number, clientY: number): Coordinates | null => {
     const rect = canvas.getBoundingClientRect();
     pointer.set(
@@ -53,9 +59,10 @@ export function Interaction() {
     const pick = pickVoxel(raycaster.ray.origin, raycaster.ray.direction, blocks);
     if (mode === 'break') return pick?.block ?? null;
     const place = pick?.place ?? null;
-    if (!traitsOf(selectedBlock).isTile) return place;
+    if (!place) return null;
+    if (!traitsOf(selectedBlock).isTile) return findSpot(blocks, selectedBlock, facing(), place)?.at ?? null;
     // Floor tiles go on the ground, so on top of a block there is nothing to cover.
-    return place?.y === 0 ? { ...place, y: GROUND_Y } : null;
+    return place.y === 0 ? { ...place, y: GROUND_Y } : null;
   }).current;
 
   useEffect(() => {
@@ -81,9 +88,8 @@ export function Interaction() {
       if (!taps.up(event.pointerId, event.clientX, event.clientY)) return;
       const at = targetAt(event.clientX, event.clientY);
       if (!at) return;
-      camera.getWorldDirection(ahead);
       const { mode, placeBlock, breakBlock } = useGameStore.getState();
-      const changed = mode === 'build' ? placeBlock(at, turnTowards(ahead.x, ahead.z)) : breakBlock(at);
+      const changed = mode === 'build' ? placeBlock(at, facing()) : breakBlock(at);
       if (changed) {
         activePulse.current = { at, mode, start: performance.now() };
         invalidate();
@@ -114,7 +120,7 @@ export function Interaction() {
       window.removeEventListener('blur', onBlur);
       unsubscribe();
     };
-  }, [camera, canvas, invalidate, targetAt]);
+  }, [canvas, facing, invalidate, targetAt]);
 
   useFrame(() => {
     if (!ghost.current || !pulse.current) return;

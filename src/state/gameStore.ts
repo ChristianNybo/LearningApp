@@ -1,9 +1,10 @@
 import { create } from 'zustand';
 import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode, Town, Turn } from '../types';
 import { availableBlocks, PACKS, STARTER_BLOCKS, isTurnable, traitsOf, type PackId } from '../blocks/catalog';
-import { cellsOf, occupantOf } from '../blocks/space';
+import { occupantOf } from '../blocks/space';
 import { placed, turnOf, typeOf } from '../blocks/placed';
 import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
+import { dropOnto, findSpot, turned } from './placement';
 import { DEFAULT_SETTINGS } from './settings';
 import { arrangeTown } from './town';
 
@@ -72,21 +73,6 @@ export function turnableAt(blocks: BlockMap, key: string | null) {
   return block !== undefined && isTurnable(typeOf(block)) ? block : undefined;
 }
 
-/** Whether there is room for a block. `ignore` is the cell of a block that is only being turned. */
-function fits(blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates, ignore?: string) {
-  const isOtherAnimal = (cell: Coordinates) => {
-    const occupant = occupantOf(blocks, cell);
-    return occupant !== null && occupant.key !== ignore && traitsOf(typeOf(occupant.block)).isAnimal === true;
-  };
-  return cellsOf(type, turn, at).every((cell) => {
-    const occupant = occupantOf(blocks, cell);
-    if (!isInBounds(cell) || (occupant !== null && occupant.key !== ignore)) return false;
-    if (!traitsOf(type).isAnimal) return true;
-    // Also looks above, because an animal can be put under one that stands on a ledge.
-    return !isOtherAnimal({ ...cell, y: cell.y - 1 }) && !isOtherAnimal({ ...cell, y: cell.y + 1 });
-  });
-}
-
 /** Also diagonally, so that a staircase keeps its direction. */
 const isNextTo = (a: Coordinates, b: Coordinates) =>
   Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z)) === 1;
@@ -125,37 +111,35 @@ export const useGameStore = create<GameState>()((set, get) => ({
     }
     const last = turnableAt(blocks, lastTurnable);
     const wanted = shape && last && isNextTo(at, fromKey(lastTurnable!)) ? turnOf(last) : facing;
-    // A large animal near a wall or the edge looks another way if that gives it room.
-    const turn = ([0, 1, 3, 2] as const)
-      .map((more) => ((wanted + more) % 4) as Turn)
-      .find((option) => isTile || fits(blocks, selectedBlock, option, at));
-    if (turn === undefined) return false;
+    const found = isTile ? { at, turn: wanted } : findSpot(blocks, selectedBlock, wanted, at);
+    if (!found) return false;
+    const spot = toKey(found.at);
     set({
-      blocks: { ...blocks, [key]: isTurnable(selectedBlock) ? placed(selectedBlock, turn) : selectedBlock },
+      blocks: { ...blocks, [spot]: isTurnable(selectedBlock) ? placed(selectedBlock, found.turn) : selectedBlock },
       inventory: isFree ? inventory : inventory - 1,
-      lastTurnable: isTurnable(selectedBlock) ? key : lastTurnable,
+      lastTurnable: isTurnable(selectedBlock) ? spot : lastTurnable,
     });
     return true;
   },
 
   turnLast: () => {
     const { blocks, lastTurnable } = get();
-    const last = turnableAt(blocks, lastTurnable);
-    if (!last) return;
-    const type = typeOf(last);
-    const turn = [1, 2, 3]
-      .map((more) => ((turnOf(last) + more) % 4) as Turn)
-      .find((option) => fits(blocks, type, option, fromKey(lastTurnable!), lastTurnable!));
-    if (turn === undefined) return;
-    set({ blocks: { ...blocks, [lastTurnable!]: placed(type, turn) } });
+    if (!turnableAt(blocks, lastTurnable)) return;
+    const result = turned(blocks, lastTurnable!);
+    if (result) set({ blocks: result.blocks, lastTurnable: result.key });
   },
 
   breakBlock: (at) => {
-    const { blocks, inventory, settings } = get();
+    const { blocks, inventory, settings, lastTurnable } = get();
     const key = toKey(at);
     if (!blocks[key]) return false;
     const { [key]: _removed, ...rest } = blocks;
-    set({ blocks: rest, inventory: settings.creativeMode ? inventory : inventory + 1 });
+    const dropped = dropOnto(rest, at);
+    set({
+      blocks: dropped?.blocks ?? rest,
+      inventory: settings.creativeMode ? inventory : inventory + 1,
+      lastTurnable: dropped?.from === lastTurnable && dropped ? dropped.key : lastTurnable,
+    });
     return true;
   },
 

@@ -16,6 +16,8 @@ export const daDK = {
   mode: 'Værktøj',
   build: 'Byg',
   break: 'Fjern',
+  choosePack: 'Vælg pakke',
+  starterBlocks: 'Klodser',
   chooseBlock: 'Vælg klods',
   earn: 'Flere',
   earnLabel: 'Få flere klodser',

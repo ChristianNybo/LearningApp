@@ -28,11 +28,26 @@ export const PACKS: readonly Pack[] = [
   { id: 'animals', price: 32, blocks: ['elephant', 'giraffe', 'lion', 'zebra', 'monkey', 'penguin', 'cow', 'pig'] },
 ];
 
-/** What a child can build with. Unlimited blocks also means every pack. */
-export const availableBlocks = (ownedPacks: readonly PackId[], creativeMode: boolean): BlockType[] => [
-  ...STARTER_BLOCKS,
-  ...PACKS.filter(({ id }) => creativeMode || ownedPacks.includes(id)).flatMap(({ blocks }) => blocks),
+/** Blocks that share a tab. */
+interface BlockGroup {
+  id: PackId | 'starter';
+  /** The block shown on the tab. */
+  icon: BlockType;
+  blocks: readonly BlockType[];
+}
+
+/** What a child can build with, tab by tab. Unlimited blocks also means every pack. */
+export const blockGroups = (ownedPacks: readonly PackId[], creativeMode: boolean): BlockGroup[] => [
+  { id: 'starter', icon: 'brick', blocks: STARTER_BLOCKS },
+  ...PACKS.filter(({ id }) => creativeMode || ownedPacks.includes(id)).map(({ id, blocks }) => ({
+    id,
+    icon: blocks[0]!,
+    blocks,
+  })),
 ];
+
+export const availableBlocks = (ownedPacks: readonly PackId[], creativeMode: boolean): BlockType[] =>
+  blockGroups(ownedPacks, creativeMode).flatMap(({ blocks }) => blocks);
 
 interface Traits {
   /** Built from small boxes. Fences join up by themselves, and figures can be turned. */
