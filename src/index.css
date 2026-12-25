@@ -26,6 +26,8 @@ body {
 }
 
 .playground {
+  /* Keeps the bubbles over hungry animals below the buttons. */
+  isolation: isolate;
   position: absolute;
   inset: 0;
   touch-action: none;
@@ -230,6 +232,68 @@ body {
   animation: drop 0.4s cubic-bezier(0.3, 1.5, 0.6, 1) backwards;
 }
 
+@keyframes count-up {
+  from {
+    transform: scale(1.45);
+  }
+}
+
+.count-up {
+  animation: count-up 0.35s ease-out;
+}
+
+@keyframes munch {
+  30% {
+    transform: scale(1.1, 0.9);
+  }
+  65% {
+    transform: scale(0.96, 1.05);
+  }
+}
+
+.munch {
+  animation: munch 0.35s ease-in-out;
+}
+
+@keyframes hop {
+  50% {
+    transform: translateY(-1rem);
+  }
+}
+
+.hop {
+  animation: hop 0.4s ease-in-out 4;
+}
+
+@keyframes feed-first {
+  50% {
+    transform: scale(1.04);
+  }
+}
+
+.feed-first {
+  animation: feed-first 1.2s ease-in-out infinite;
+}
+
+.hunger-bubble {
+  position: relative;
+  /* Sits on its tip, so that small animals are not hidden behind it. */
+  translate: 0 calc(-50% - 0.5rem);
+  touch-action: manipulation;
+  animation: hop 0.5s ease-in-out 3;
+}
+
+.hunger-bubble::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% -1px;
+  border: 0.5rem solid transparent;
+  border-top-color: #fff;
+  border-bottom: 0;
+}
+
 @keyframes nudge {
   0%,
   100% {
@@ -251,6 +315,11 @@ body {
   .nudge,
   .beckon,
   .hint,
+  .count-up,
+  .munch,
+  .hop,
+  .feed-first,
+  .hunger-bubble,
   .drop {
     animation: none;
   }

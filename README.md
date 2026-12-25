@@ -75,6 +75,12 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] The shop has three parts: blocks, animals and metal. Large animals and metals are sold one by one, and each kind shares one tab in the block bar.
 - [ ] The first pack of animals is no longer sold or owned, but animals that were placed are still there.
 
+**Hungry animals**
+- [ ] Now and then an animal gets hungry and shows a bubble with its food and a number. No more than three are hungry at once.
+- [ ] Tapping the bubble, or the animal in walking mode, opens the feeding. Each tap gives one piece, and the number is shown and said every time, also when tapping quickly.
+- [ ] A fed animal hops, and gives 2 blocks. Animals that are not fed just wait.
+- [ ] The parent menu's number range also limits how much food they ask for.
+
 **Fences, zoo and animals**
 - [ ] Fences join each other and walls, and gates turn to fit. Only gates can be walked through.
 - [ ] Animals look at the child when placed, *Drej* turns them, and large ones need the room they fill.

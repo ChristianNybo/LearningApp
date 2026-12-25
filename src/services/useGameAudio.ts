@@ -27,7 +27,7 @@ export function useGameAudio() {
       }
     });
     const unsubscribeView = useViewStore.subscribe((now, before) => {
-      if (!now.greeted || now.greeted === before.greeted) return;
+      if (!now.greeted || now.greeted === before.greeted || now.greeted.isSilent) return;
       const strings = getStrings();
       void speech.speak(strings.animalName(strings.blocks[now.greeted.type]), strings.locale);
     });

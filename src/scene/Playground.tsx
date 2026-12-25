@@ -5,6 +5,7 @@ import { CAMERA_FOV } from './framing';
 import { Ground } from './Ground';
 import { GRID_SIZE } from '../state/grid';
 import { useWorld } from '../state/world';
+import { HungerBubbles } from './HungerBubbles';
 import { Interaction } from './Interaction';
 
 const SKY = '#9bdcff';
@@ -36,6 +37,7 @@ export function Playground() {
         <CameraRig />
         <Ground />
         <Blocks />
+        <HungerBubbles />
         <Interaction />
       </Canvas>
     </div>

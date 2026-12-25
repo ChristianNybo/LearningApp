@@ -1,6 +1,25 @@
+import type { AnimalType } from '../blocks/food';
 import type { Strings } from './da-DK';
 
 const blocks = (count: number) => (count === 1 ? '1 Klotz' : `${count} Klötze`);
+
+/** Each animal, and the food it asks for. */
+const HUNGRY: Record<AnimalType, [animal: string, food: string]> = {
+  rabbit: ['Das Kaninchen', 'Karotten'],
+  cat: ['Die Katze', 'Fische'],
+  monkey: ['Der Affe', 'Bananen'],
+  penguin: ['Der Pinguin', 'Fische'],
+  chicken: ['Das Huhn', 'Maiskolben'],
+  pig: ['Das Schwein', 'Kartoffeln'],
+  sheep: ['Das Schaf', 'Kleeblätter'],
+  cow: ['Die Kuh', 'Blumen'],
+  zebra: ['Das Zebra', 'Äpfel'],
+  lion: ['Der Löwe', 'Steaks'],
+  crocodile: ['Das Krokodil', 'Fische'],
+  bear: ['Der Bär', 'Erdbeeren'],
+  giraffe: ['Die Giraffe', 'Blätter'],
+  elephant: ['Der Elefant', 'Erdnüsse'],
+};
 
 export const deDE: Strings = {
   locale: 'de-DE',
@@ -178,6 +197,13 @@ export const deDE: Strings = {
   },
 
   animalName: (name) => `${name}!`,
+
+  hunger: {
+    title: 'Ein hungriges Tier',
+    give: 'Futter geben',
+    thanks: 'Lecker! Danke!',
+    wants: (type, amount) => `${HUNGRY[type][0]} möchte ${amount} ${HUNGRY[type][1]}.`,
+  },
 
   // Town
   town: {

@@ -15,8 +15,9 @@ interface ViewState {
   /** Where the child is walking right now. */
   walk: WalkDirection;
   /** The animal that was greeted last: its cell in the world, and when. */
-  greeted: { key: string; type: BlockType; at: number } | null;
-  greet: (key: string, type: BlockType) => void;
+  greeted: { key: string; type: BlockType; at: number; isSilent: boolean } | null;
+  /** Makes an animal hop. Its name is said too, unless this is silent. */
+  greet: (key: string, type: BlockType, isSilent?: boolean) => void;
   setHudInsets: (hudTop: number, hudBottom: number) => void;
   /** Shows the whole grid. Also leaves walking mode. */
   requestHome: () => void;
@@ -33,7 +34,7 @@ export const useViewStore = create<ViewState>()((set) => ({
   isTown: false,
   walk: STANDING,
   greeted: null,
-  greet: (key, type) => set({ greeted: { key, type, at: performance.now() } }),
+  greet: (key, type, isSilent = false) => set({ greeted: { key, type, at: performance.now(), isSilent } }),
   setHudInsets: (hudTop, hudBottom) => set({ hudTop, hudBottom }),
   requestHome: () =>
     set((state) => ({ homeRequests: state.homeRequests + 1, isWalkMode: false, walk: STANDING })),

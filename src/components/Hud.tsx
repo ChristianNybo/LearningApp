@@ -1,10 +1,12 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useStrings } from '../i18n';
 import { useGameStore } from '../state/gameStore';
+import { useHungerStore } from '../state/hunger';
 import { useViewStore } from '../state/viewStore';
 import { Hotbar } from './Hotbar';
 import { BuildsPanel } from './BuildsPanel';
 import { BlockIcon, BuildsIcon, HomeIcon, PlusIcon } from './icons';
+import { FeedingRound } from './FeedingRound';
 import { LearningRound } from './LearningRound';
 import { ModeToggle } from './ModeToggle';
 import { ParentGate } from './ParentGate';
@@ -24,6 +26,7 @@ export function Hud() {
   const isWalkMode = useViewStore((state) => state.isWalkMode);
   const isTown = useViewStore((state) => state.isTown);
   const nudges = useGameStore((state) => state.emptyPoolNudges);
+  const feeding = useHungerStore((state) => state.feeding);
   const requestHome = useViewStore((state) => state.requestHome);
   const setHudInsets = useViewStore((state) => state.setHudInsets);
   const [isLearning, setIsLearning] = useState(false);
@@ -114,6 +117,7 @@ export function Hud() {
           </>
         )}
       </div>
+      {feeding && <FeedingRound animal={feeding} />}
       {isLearning && <LearningRound onClose={closeLearning} />}
       {isChoosing && <BuildsPanel onClose={closeBuilds} />}
       {isShopping && <ShopPanel onClose={closeShop} onEarn={earnFromShop} />}

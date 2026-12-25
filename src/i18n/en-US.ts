@@ -1,6 +1,25 @@
+import type { AnimalType } from '../blocks/food';
 import type { Strings } from './da-DK';
 
 const blocks = (count: number) => (count === 1 ? '1 block' : `${count} blocks`);
+
+/** Each animal, and the food it asks for. */
+const HUNGRY: Record<AnimalType, [animal: string, food: string]> = {
+  rabbit: ['The rabbit', 'carrots'],
+  cat: ['The cat', 'fish'],
+  monkey: ['The monkey', 'bananas'],
+  penguin: ['The penguin', 'fish'],
+  chicken: ['The chicken', 'corn cobs'],
+  pig: ['The pig', 'potatoes'],
+  sheep: ['The sheep', 'clover leaves'],
+  cow: ['The cow', 'flowers'],
+  zebra: ['The zebra', 'apples'],
+  lion: ['The lion', 'steaks'],
+  crocodile: ['The crocodile', 'fish'],
+  bear: ['The bear', 'strawberries'],
+  giraffe: ['The giraffe', 'leaves'],
+  elephant: ['The elephant', 'peanuts'],
+};
 
 export const enUS: Strings = {
   locale: 'en-US',
@@ -180,6 +199,13 @@ export const enUS: Strings = {
   },
 
   animalName: (name) => `${name}!`,
+
+  hunger: {
+    title: 'A hungry animal',
+    give: 'Give food',
+    thanks: 'Yum! Thank you!',
+    wants: (type, amount) => `${HUNGRY[type][0]} wants ${amount} ${HUNGRY[type][1]}.`,
+  },
 
   // Town
   town: {

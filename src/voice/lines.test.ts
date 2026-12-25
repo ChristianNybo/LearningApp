@@ -1,8 +1,10 @@
 import { expect, test } from 'vitest';
 import { PACKS } from '../blocks/catalog';
+import { ANIMAL_TYPES } from '../blocks/food';
 import { questionText } from '../engine/questionText';
 import { createRound } from '../engine/round';
 import { daDK } from '../i18n/da-DK';
+import { FEED_REWARD, MIN_AMOUNT } from '../state/hunger';
 import { DEFAULT_SETTINGS } from '../state/settings';
 import { allSentences } from './lines';
 import recorded from './da-DK.json';
@@ -45,6 +47,14 @@ test('everything the shop can say is on the recording list', () => {
     const name = shop.packs[id];
     for (let count = 1; count <= price; count++) expect(unknown(shop.missing(name, count))).toEqual([]);
     expect(unknown(`${shop.offer(name, price)} ${shop.bought(shop.several[id] ?? name)}`)).toEqual([]);
+  }
+});
+
+test('everything said while feeding is on the recording list', () => {
+  for (const type of ANIMAL_TYPES) {
+    for (let amount = MIN_AMOUNT; amount <= 20; amount++) {
+      expect(unknown(`${daDK.hunger.wants(type, amount)} ${amount}. ${daDK.hunger.thanks} ${daDK.reward(FEED_REWARD)}`)).toEqual([]);
+    }
   }
 });
 

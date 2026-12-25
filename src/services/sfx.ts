@@ -59,6 +59,11 @@ export const sfx = {
       { from: 659, length: 0.25 },
       { from: 880, at: 0.12, length: 0.4 },
     ]),
+  munch: () =>
+    play([
+      { from: 260, to: 180, length: 0.07, volume: 0.1, type: 'triangle' },
+      { from: 300, to: 200, at: 0.09, length: 0.07, volume: 0.1, type: 'triangle' },
+    ]),
   /** Soft and low. Never a buzzer. */
   retry: () => play([{ from: 330, to: 294, length: 0.22, volume: 0.1 }]),
   celebrate: () =>

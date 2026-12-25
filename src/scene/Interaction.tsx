@@ -6,6 +6,7 @@ import { turnTowards, typeOf } from '../blocks/placed';
 import { useGameStore } from '../state/gameStore';
 import { GROUND_Y, toKey } from '../state/grid';
 import { herd } from '../state/herd';
+import { useHungerStore } from '../state/hunger';
 import { findSpot } from '../state/placement';
 import { useViewStore } from '../state/viewStore';
 import { getLivingWorld } from '../state/world';
@@ -118,8 +119,8 @@ export function Interaction() {
       if (!taps.up(event.pointerId, event.clientX, event.clientY)) return;
       const animal = animalAt(event.clientX, event.clientY);
       if (animal) {
-        useViewStore.getState().greet(animal.key, animal.type);
         herd.pause(animal.key, performance.now());
+        if (!useHungerStore.getState().feed(animal.key)) useViewStore.getState().greet(animal.key, animal.type);
         invalidate();
         return;
       }

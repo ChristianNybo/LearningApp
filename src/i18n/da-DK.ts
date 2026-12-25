@@ -1,4 +1,23 @@
+import type { AnimalType } from '../blocks/food';
 import type { LocaleCode, Word } from '../types';
+
+/** Each animal, and the food it asks for. */
+const HUNGRY: Record<AnimalType, [animal: string, food: string]> = {
+  rabbit: ['Kaninen', 'gulerødder'],
+  cat: ['Katten', 'fisk'],
+  monkey: ['Aben', 'bananer'],
+  penguin: ['Pingvinen', 'fisk'],
+  chicken: ['Hønen', 'majskolber'],
+  pig: ['Grisen', 'kartofler'],
+  sheep: ['Fåret', 'kløverblade'],
+  cow: ['Koen', 'blomster'],
+  zebra: ['Zebraen', 'æbler'],
+  lion: ['Løven', 'bøffer'],
+  crocodile: ['Krokodillen', 'fisk'],
+  bear: ['Bjørnen', 'jordbær'],
+  giraffe: ['Giraffen', 'blade'],
+  elephant: ['Elefanten', 'jordnødder'],
+};
 
 export const daDK = {
   locale: 'da-DK' as LocaleCode,
@@ -166,6 +185,14 @@ export const daDK = {
 
   /** Said when an animal is tapped. */
   animalName: (name: string) => `${name}!`,
+
+  hunger: {
+    title: 'Et sultent dyr',
+    give: 'Giv mad',
+    thanks: 'Mums! Tak for mad!',
+    // Two sentences, so that few recordings cover every animal and number.
+    wants: (type: AnimalType, amount: number) => `${HUNGRY[type][0]} vil have ${HUNGRY[type][1]}. Tæl til ${amount}!`,
+  },
 
   // Town
   town: {

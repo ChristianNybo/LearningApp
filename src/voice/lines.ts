@@ -1,6 +1,8 @@
 import { PACKS, traitsOf } from '../blocks/catalog';
+import { ANIMAL_TYPES } from '../blocks/food';
 import { REWARD_BLOCKS } from '../engine/round';
 import type { Strings } from '../i18n';
+import { FEED_REWARD, MIN_AMOUNT } from '../state/hunger';
 import { BLOCK_TYPES } from '../types';
 import { clipKey, sentencesOf } from './sentences';
 
@@ -25,6 +27,9 @@ export function allSentences(strings: Strings): Map<string, string> {
     ...strings.praise,
     ...strings.retry,
     strings.reward(REWARD_BLOCKS),
+    strings.reward(FEED_REWARD),
+    strings.hunger.thanks,
+    ...range(MIN_AMOUNT, MAX_NUMBER).flatMap((amount) => ANIMAL_TYPES.map((type) => strings.hunger.wants(type, amount))),
     strings.outOfBlocks,
     strings.sequence,
     strings.most,
