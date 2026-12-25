@@ -1,4 +1,7 @@
 import { beforeEach, expect, test } from 'vitest';
+import { cellsOf } from '../blocks/space';
+import { turnOf } from '../blocks/placed';
+import type { BlockType } from '../types';
 import { STARTING_BLOCKS, useGameStore } from './gameStore';
 import { MAX_HEIGHT } from './grid';
 
@@ -200,4 +203,36 @@ test('an animal at the edge turns to where there is room, and is not placed with
   for (const [x, z] of [[4, 5], [6, 5], [5, 4], [5, 6]] as const) store().placeBlock({ x, y: 0, z });
   store().selectBlock('lion');
   expect(store().placeBlock({ x: 5, y: 0, z: 5 }, 0)).toBe(false);
+});
+
+test('animals stand on blocks but never on each other', () => {
+  const place = (type: BlockType, x: number, y: number, z: number) => {
+    store().selectBlock(type);
+    return store().placeBlock({ x, y, z }, 0);
+  };
+  expect(place('wood', 5, 0, 5)).toBe(true);
+  expect(place('pig', 5, 1, 5)).toBe(true);
+  const { inventory } = store();
+  expect(place('monkey', 5, 2, 5)).toBe(false);
+  expect(store().inventory).toBe(inventory);
+  // Under the pig, once its block is gone.
+  store().breakBlock({ x: 5, y: 0, z: 5 });
+  expect(place('monkey', 5, 0, 5)).toBe(false);
+  // On the back of an elephant, away from the cell it is saved in.
+  expect(place('elephant', 9, 0, 9)).toBe(true);
+  expect(place('penguin', 10, 2, 7)).toBe(false);
+  // Other blocks may still be put on top.
+  expect(place('wood', 10, 2, 7)).toBe(true);
+});
+
+test('a large animal does not turn in over another animal', () => {
+  store().selectBlock('pig');
+  store().placeBlock({ x: 6, y: 0, z: 5 });
+  store().selectBlock('lion');
+  store().placeBlock({ x: 5, y: 1, z: 5 }, 0);
+  for (let i = 0; i < 4; i++) {
+    store().turnLast();
+    const turn = turnOf(store().blocks['5,1,5']!);
+    expect(cellsOf('lion', turn, { x: 5, y: 1, z: 5 })).not.toContainEqual({ x: 6, y: 1, z: 5 });
+  }
 });

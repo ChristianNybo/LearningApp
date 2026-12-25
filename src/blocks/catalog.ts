@@ -37,6 +37,8 @@ export const availableBlocks = (ownedPacks: readonly PackId[], creativeMode: boo
 interface Traits {
   /** Built from small boxes. Fences join up by themselves, and figures can be turned. */
   model?: 'fence' | 'figure';
+  /** Animals never stand on each other. */
+  isAnimal?: boolean;
   /** Cells filled by a large figure: width, height and length. */
   size?: readonly [number, number, number];
   /** Stairs and slopes, which can be turned. */
@@ -74,14 +76,14 @@ const TRAITS: Partial<Record<BlockType, Traits>> = {
   snow: { isTile: true },
   jungle: { isPlant: true, isSeeThrough: true, isPassable: true },
   pawsign: { model: 'figure' },
-  elephant: { model: 'figure', size: [2, 2, 3] },
-  giraffe: { model: 'figure', size: [1, 4, 2] },
-  lion: { model: 'figure', size: [1, 1, 2] },
-  zebra: { model: 'figure', size: [1, 2, 2] },
-  monkey: { model: 'figure' },
-  penguin: { model: 'figure' },
-  cow: { model: 'figure', size: [1, 2, 2] },
-  pig: { model: 'figure' },
+  elephant: { model: 'figure', isAnimal: true, size: [2, 2, 3] },
+  giraffe: { model: 'figure', isAnimal: true, size: [1, 4, 2] },
+  lion: { model: 'figure', isAnimal: true, size: [1, 1, 2] },
+  zebra: { model: 'figure', isAnimal: true, size: [1, 2, 2] },
+  monkey: { model: 'figure', isAnimal: true },
+  penguin: { model: 'figure', isAnimal: true },
+  cow: { model: 'figure', isAnimal: true, size: [1, 2, 2] },
+  pig: { model: 'figure', isAnimal: true },
   woodstairs: { shape: 'stairs' },
   stonestairs: { shape: 'stairs' },
   roofslope: { shape: 'slope' },

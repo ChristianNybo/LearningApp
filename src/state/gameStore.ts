@@ -74,9 +74,16 @@ export function turnableAt(blocks: BlockMap, key: string | null) {
 
 /** Whether there is room for a block. `ignore` is the cell of a block that is only being turned. */
 function fits(blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates, ignore?: string) {
+  const isOtherAnimal = (cell: Coordinates) => {
+    const occupant = occupantOf(blocks, cell);
+    return occupant !== null && occupant.key !== ignore && traitsOf(typeOf(occupant.block)).isAnimal === true;
+  };
   return cellsOf(type, turn, at).every((cell) => {
     const occupant = occupantOf(blocks, cell);
-    return isInBounds(cell) && (occupant === null || occupant.key === ignore);
+    if (!isInBounds(cell) || (occupant !== null && occupant.key !== ignore)) return false;
+    if (!traitsOf(type).isAnimal) return true;
+    // Also looks above, because an animal can be put under one that stands on a ledge.
+    return !isOtherAnimal({ ...cell, y: cell.y - 1 }) && !isOtherAnimal({ ...cell, y: cell.y + 1 });
   });
 }
 
