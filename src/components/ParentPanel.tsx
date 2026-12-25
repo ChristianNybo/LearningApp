@@ -1,7 +1,8 @@
 import { useId, useState } from 'react';
-import { useStrings } from '../i18n';
+import { LANGUAGE_NAMES, LOCALES, useStrings } from '../i18n';
+import { speech } from '../services/speech';
 import { useGameStore } from '../state/gameStore';
-import { MATH_KINDS, SPELLING_KINDS } from '../types';
+import { LOCALE_CODES, MATH_KINDS, SPELLING_KINDS, type LocaleCode } from '../types';
 import { BackupSettings } from './BackupSettings';
 import { ConfirmBox } from './ConfirmBox';
 import { DeleteBuilds } from './DeleteBuilds';
@@ -91,7 +92,13 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
   const clearWorld = useGameStore((state) => state.clearWorld);
   const placed = useGameStore((state) => Object.keys(state.blocks).length);
   const [isConfirming, setIsConfirming] = useState(false);
-  const { math, spelling, creativeMode, walkPad } = settings;
+  const { locale, math, spelling, creativeMode, walkPad } = settings;
+
+  /** Says something at once, so a parent hears whether the phone has a voice for the language. */
+  const changeLanguage = (next: LocaleCode) => {
+    updateSettings({ locale: next });
+    void speech.speak(LOCALES[next].praise.slice(0, 3).join(' '), next);
+  };
 
   return (
     <Panel
@@ -108,6 +115,13 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
         </button>
       }
     >
+      <Choice
+        label={strings.language}
+        value={locale}
+        options={LOCALE_CODES.map((value) => ({ value, label: LANGUAGE_NAMES[value] }))}
+        onChange={changeLanguage}
+      />
+
       <section className="flex flex-col gap-3">
         <h3 className="text-lg font-extrabold">{strings.math}</h3>
         <Choice

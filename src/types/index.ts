@@ -1,4 +1,5 @@
-export type LocaleCode = 'da-DK' | 'en-US';
+export const LOCALE_CODES = ['da-DK', 'en-US', 'de-DE'] as const;
+export type LocaleCode = (typeof LOCALE_CODES)[number];
 /** Saved by name, so existing names must not change. */
 export const BLOCK_TYPES = [
   ...(['grass', 'wood', 'brick', 'glass', 'roof', 'door'] as const),
@@ -72,6 +73,8 @@ export interface LearningSettings {
 export type WalkPadSide = 'left' | 'right';
 
 export interface GameSettings extends LearningSettings {
+  /** Language of the interface, the voice and the spelling words. */
+  locale: LocaleCode;
   /** Unlimited blocks: building spends nothing and breaking refunds nothing. */
   creativeMode: boolean;
   /** Thumb that walks. The walking mode button sits on the other side. */

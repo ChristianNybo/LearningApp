@@ -12,7 +12,7 @@ An interactive, kid-friendly 3D web application for 5-to-6-year-old children (Pr
 
 **Play:** https://christiannybo.github.io/LearningApp/ (choose *Add to Home Screen* to install it and play offline)
 
-**Status:** Milestones 1 (core sandbox) and 2 (audio and learning loop) are built. From Milestone 3, auto-save and the parent menu are built; the language switcher is not. Every push to `main` is tested and deployed to GitHub Pages; an installed app picks up the new version the next time it is closed and reopened. Requires Node.js 22 or newer.
+**Status:** Milestones 1 (core sandbox) and 2 (audio and learning loop) are built. From Milestone 3, auto-save, the parent menu and the language switcher (Danish, English and German) are built. Every push to `main` is tested and deployed to GitHub Pages; an installed app picks up the new version the next time it is closed and reopened. Requires Node.js 22 or newer.
 
 ```bash
 npm install
@@ -49,6 +49,10 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] After two wrong tries the right answer glows.
 - [ ] A wrong answer only fades out. The child can always try again or go back to building.
 - [ ] At `0` blocks the yellow button pulses and the voice says how to get more.
+
+**Languages**
+- [ ] The parent menu switches between Danish, English and German. Labels, voice and spelling words all change at once, and the choice is kept after closing the game.
+- [ ] English and German use the phone's own voice. Danish uses the recordings.
 
 **Parent menu**
 - [ ] A short press on the gear only shows a hint. Holding it for 3 seconds opens the menu.

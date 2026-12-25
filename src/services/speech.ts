@@ -12,6 +12,9 @@ export interface SpeechService {
 
 const RATE = 0.88;
 
+/** "7." is read as "seventh" in Danish and German. */
+const asNumbers = (text: string) => text.replace(/(\d)\.(?=\s|$)/g, '$1!');
+
 function createWebSpeech(): SpeechService {
   const synth = window.speechSynthesis;
   let voices = synth.getVoices();
@@ -21,6 +24,8 @@ function createWebSpeech(): SpeechService {
   let finishCurrent = () => {};
 
   const findVoice = (locale: LocaleCode) => {
+    // iPhones list many joke voices for English and German. Without a choice, the phone uses its normal one.
+    if (locale !== 'da-DK' && voices.some((voice) => voice.lang.replace('_', '-') === locale)) return null;
     // Some Android browsers report "da_DK".
     const matches = voices.filter((voice) => voice.lang.replace('_', '-').startsWith(locale.slice(0, 2)));
     return matches.find((voice) => voice.localService) ?? matches[0] ?? null;
@@ -36,7 +41,7 @@ function createWebSpeech(): SpeechService {
       finishCurrent();
       synth.cancel();
       return new Promise((resolve) => {
-        const utterance = new SpeechSynthesisUtterance(text);
+        const utterance = new SpeechSynthesisUtterance(asNumbers(text));
         utterance.lang = locale;
         utterance.voice = findVoice(locale);
         utterance.rate = RATE;

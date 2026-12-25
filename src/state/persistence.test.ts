@@ -161,6 +161,13 @@ test('the first pack of animals has to be bought again, but animals that are pla
   expect(save).toMatchObject({ ownedPacks: ['zoo'], selectedBlock: 'grass', inventory: 9 });
 });
 
+test('the language is kept, and Danish is used when it is missing or unknown', () => {
+  const localeOf = (settings: unknown) => parseSave(JSON.stringify({ schemaVersion: 2, builds: [], settings }))?.settings.locale;
+  expect(localeOf({ locale: 'de-DE' })).toBe('de-DE');
+  expect(localeOf({ creativeMode: true })).toBe('da-DK');
+  expect(localeOf({ locale: 'xx' })).toBe('da-DK');
+});
+
 test('blocked storage does not break the game', () => {
   const blocked = {
     getItem: () => { throw new Error('blocked'); },

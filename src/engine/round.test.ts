@@ -1,5 +1,6 @@
-import { expect, test } from 'vitest';
-import { daDK } from '../i18n/da-DK';
+import { describe, expect, test } from 'vitest';
+import { LOCALES } from '../i18n';
+import { daDK, type Strings } from '../i18n/da-DK';
 import { DEFAULT_SETTINGS } from '../state/settings';
 import { MATH_KINDS, SPELLING_KINDS, type Challenge, type MathChallenge, type SpellingChallenge } from '../types';
 import { createMath } from './math';
@@ -10,8 +11,8 @@ const many = <T,>(create: () => T) => Array.from({ length: 1500 }, create);
 type Kind<C, K> = Extract<C, { kind: K }>;
 const math = <K extends MathChallenge['kind']>(kind: K, maxNumber: 5 | 10 | 20, allowSubtraction = true) =>
   many(() => createMath(kind, { ...DEFAULT_SETTINGS.math, maxNumber, allowSubtraction }, Math.random)) as Kind<MathChallenge, K>[];
-const spelling = <K extends SpellingChallenge['kind']>(kind: K, maxWordLength: 3 | 5 = 3) =>
-  many(() => createSpelling(kind, { ...DEFAULT_SETTINGS.spelling, maxWordLength }, daDK, Math.random)) as Kind<SpellingChallenge, K>[];
+const spelling = <K extends SpellingChallenge['kind']>(kind: K, maxWordLength: 3 | 5 = 3, content: Strings = daDK) =>
+  many(() => createSpelling(kind, { ...DEFAULT_SETTINGS.spelling, maxWordLength }, content, Math.random)) as Kind<SpellingChallenge, K>[];
 
 function expectFairNumbers({ answer, choices }: { answer: number; choices: number[] }) {
   expect(choices).toContain(answer);
@@ -61,32 +62,41 @@ test('patterns continue the way they started', () => {
   }
 });
 
-test('letter questions never offer letters that sound alike', () => {
-  for (const q of [...spelling('find-letter'), ...spelling('first-letter')]) {
-    expect(q.choices).toContain(q.answer);
-    expect(new Set(q.choices).size).toBe(4);
-    for (const group of daDK.soundAlikes.filter((g) => g.includes(q.answer))) {
-      expect(q.choices.filter((letter) => group.includes(letter))).toEqual([q.answer]);
+describe.each(Object.entries(LOCALES))('spelling in %s', (_locale, content) => {
+  test('letter questions never offer letters that sound alike', () => {
+    for (const q of [...spelling('find-letter', 3, content), ...spelling('first-letter', 3, content), ...spelling('first-letter', 5, content)]) {
+      expect(q.choices).toContain(q.answer);
+      expect(new Set(q.choices).size).toBe(4);
+      for (const group of content.soundAlikes.filter((g) => g.includes(q.answer))) {
+        expect(q.choices.filter((letter) => group.includes(letter))).toEqual([q.answer]);
+      }
     }
-  }
-});
+  });
 
-test.each([3, 5] as const)('only one picture starts with the letter, for words up to %i', (length) => {
-  for (const q of spelling('first-picture', length)) {
-    expect(q.choices).toHaveLength(4);
-    expect(q.choices.filter(({ text }) => text[0] === q.letter)).toEqual([q.answer]);
-  }
-});
-
-test('words follow the chosen length and can be spelled from the tiles', () => {
-  for (const [length, min] of [[3, 2], [5, 4]] as const) {
-    for (const q of spelling('full-word', length)) {
-      expect(q.word.text.length).toBeGreaterThanOrEqual(min);
-      expect(q.word.text.length).toBeLessThanOrEqual(length);
-      expect([...q.tiles].sort()).toEqual([...q.word.text].sort());
-      expect(q.tiles.join('')).not.toBe(q.word.text);
+  test.each([3, 5] as const)('only one picture starts with the letter, for words up to %i', (length) => {
+    for (const q of spelling('first-picture', length, content)) {
+      expect(q.choices).toHaveLength(4);
+      expect(q.choices.filter(({ text }) => text[0] === q.letter)).toEqual([q.answer]);
     }
-  }
+  });
+
+  test('words follow the chosen length and can be spelled from the tiles', () => {
+    for (const [length, min] of [[3, 2], [5, 4]] as const) {
+      for (const q of spelling('full-word', length, content)) {
+        expect(q.word.text.length).toBeGreaterThanOrEqual(min);
+        expect(q.word.text.length).toBeLessThanOrEqual(length);
+        expect([...q.tiles].sort()).toEqual([...q.word.text].sort());
+        expect(q.tiles.join('')).not.toBe(q.word.text);
+      }
+    }
+  });
+
+  test('words start with known letters, and never repeat a word or picture', () => {
+    const { words, letters } = content;
+    expect(words.filter(({ text }) => !letters.includes(text[0]!) || text !== text.toUpperCase())).toEqual([]);
+    expect(new Set(words.map(({ text }) => text)).size).toBe(words.length);
+    expect(new Set(words.map(({ picture }) => picture)).size).toBe(words.length);
+  });
 });
 
 test('rounds mix subjects, avoid repeats and change kind each time', () => {

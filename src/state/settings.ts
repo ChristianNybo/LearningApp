@@ -1,6 +1,7 @@
-import { MATH_KINDS, SPELLING_KINDS, type GameSettings, type SpellingKind } from '../types';
+import { LOCALE_CODES, MATH_KINDS, SPELLING_KINDS, type GameSettings, type SpellingKind } from '../types';
 
 export const DEFAULT_SETTINGS: GameSettings = {
+  locale: 'da-DK',
   creativeMode: false,
   walkPad: 'left',
   math: { maxNumber: 10, allowSubtraction: true, kinds: [...MATH_KINDS] },
@@ -22,13 +23,15 @@ const OLD_MODES: Record<string, SpellingKind[]> = { 'missing-letter': ['first-le
 /** Reads saved settings, using the default for anything missing or damaged. */
 export function parseSettings(value: unknown): GameSettings {
   const saved = (value ?? {}) as {
+    locale?: unknown;
     creativeMode?: unknown;
     walkPad?: unknown;
     math?: Record<string, unknown>;
     spelling?: Record<string, unknown>;
   };
-  const { creativeMode, walkPad, math, spelling } = DEFAULT_SETTINGS;
+  const { locale, creativeMode, walkPad, math, spelling } = DEFAULT_SETTINGS;
   return {
+    locale: oneOf(saved.locale, LOCALE_CODES, locale),
     creativeMode: oneOf(saved.creativeMode, [true, false], creativeMode),
     walkPad: oneOf(saved.walkPad, ['left', 'right'], walkPad),
     math: {

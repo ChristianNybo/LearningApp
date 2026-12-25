@@ -2,6 +2,7 @@ import type { LocaleCode, Word } from '../types';
 
 export const daDK = {
   locale: 'da-DK' as LocaleCode,
+  appTitle: 'Byg med klodser',
 
   // HUD
   blocksLeft: (count: number) => `${count} klodser tilbage`,
@@ -196,6 +197,7 @@ export const daDK = {
     title: 'Til forældre',
     close: 'Luk forældremenu',
     done: 'Færdig',
+    language: 'Sprog',
     math: 'Regning',
     maxNumber: 'Tal op til',
     operations: 'Regnestykker',
