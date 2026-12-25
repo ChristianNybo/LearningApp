@@ -1,6 +1,7 @@
-import { PACKS } from '../blocks/catalog';
+import { PACKS, traitsOf } from '../blocks/catalog';
 import { REWARD_BLOCKS } from '../engine/round';
 import type { Strings } from '../i18n';
+import { BLOCK_TYPES } from '../types';
 import { clipKey, sentencesOf } from './sentences';
 
 const MAX_NUMBER = 20;
@@ -33,6 +34,7 @@ export function allSentences(strings: Strings): Map<string, string> {
     shop.spoken,
     strings.town.spoken,
     strings.town.moveSpoken,
+    ...BLOCK_TYPES.filter((type) => traitsOf(type).isAnimal).map((type) => strings.animalName(strings.blocks[type])),
     ...PACKS.flatMap(({ id, price }) => [shop.offer(shop.packs[id], price), shop.bought(shop.packs[id])]),
     ...range(1, highestPrice).flatMap((count) => PACKS.map(({ id }) => shop.missing(shop.packs[id], count))),
     // Smallest numbers first, so that only the hardest sums are missing if recording stops early.

@@ -4,7 +4,6 @@ import { CameraRig } from './CameraRig';
 import { CAMERA_FOV } from './framing';
 import { Ground } from './Ground';
 import { GRID_SIZE } from '../state/grid';
-import { useViewStore } from '../state/viewStore';
 import { useWorld } from '../state/world';
 import { Interaction } from './Interaction';
 
@@ -21,10 +20,9 @@ function Haze() {
 }
 
 export function Playground() {
-  const isTown = useViewStore((state) => state.isTown);
   return (
     <div className="playground">
-      {/* frameloop="demand" draws only when something changes, which saves battery. */}
+      {/* frameloop="demand" draws only when something changes, which saves battery. Animals ask for more frames, see Heartbeat. */}
       <Canvas
         flat
         frameloop="demand"
@@ -38,7 +36,7 @@ export function Playground() {
         <CameraRig />
         <Ground />
         <Blocks />
-        {!isTown && <Interaction />}
+        <Interaction />
       </Canvas>
     </div>
   );

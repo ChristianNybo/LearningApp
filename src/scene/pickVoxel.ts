@@ -4,7 +4,8 @@ import { touchBoxes, type Box } from '../blocks/models';
 import { turnOf, typeOf } from '../blocks/placed';
 import { occupantOf } from '../blocks/space';
 import { surfaceHeight } from '../blocks/shapes';
-import { fromKey, GRID_SIZE, MAX_HEIGHT, isInBounds, toKey } from '../state/grid';
+import { fromKey, MAX_HEIGHT, isInBounds, toKey } from '../state/grid';
+import { PLATE_BOUNDS, type Bounds } from '../state/town';
 import type { BlockMap, Coordinates } from '../types';
 
 type Vec3 = Coordinates;
@@ -17,7 +18,6 @@ export interface VoxelPick {
 }
 
 const AXES = ['x', 'y', 'z'] as const;
-const LIMIT: Vec3 = { x: GRID_SIZE, y: MAX_HEIGHT, z: GRID_SIZE };
 
 const SAMPLES = 12;
 
@@ -61,7 +61,14 @@ function touches(blocks: BlockMap, { key, block }: Occupant, cell: Vec3, origin:
 type Occupant = NonNullable<ReturnType<typeof occupantOf>>;
 
 /** Walks a ray cell by cell through the grid and returns the first block or ground cell it meets. */
-export function pickVoxel(origin: Vec3, direction: Vec3, blocks: BlockMap): VoxelPick | null {
+export function pickVoxel(
+  origin: Vec3,
+  direction: Vec3,
+  blocks: BlockMap,
+  { minX, minZ, maxX, maxZ }: Bounds = PLATE_BOUNDS,
+): VoxelPick | null {
+  const low: Vec3 = { x: minX, y: 0, z: minZ };
+  const high: Vec3 = { x: maxX, y: MAX_HEIGHT, z: maxZ };
   // Clip the ray to the world box, remembering which face it enters through.
   let tEnter = 0;
   let tExit = Infinity;
@@ -70,11 +77,11 @@ export function pickVoxel(origin: Vec3, direction: Vec3, blocks: BlockMap): Voxe
     const o = origin[axis];
     const d = direction[axis];
     if (d === 0) {
-      if (o < 0 || o >= LIMIT[axis]) return null;
+      if (o < low[axis] || o >= high[axis]) return null;
       continue;
     }
-    const near = ((d > 0 ? 0 : LIMIT[axis]) - o) / d;
-    const far = ((d > 0 ? LIMIT[axis] : 0) - o) / d;
+    const near = ((d > 0 ? low[axis] : high[axis]) - o) / d;
+    const far = ((d > 0 ? high[axis] : low[axis]) - o) / d;
     if (near > tEnter) {
       tEnter = near;
       entryAxis = axis;
@@ -90,7 +97,7 @@ export function pickVoxel(origin: Vec3, direction: Vec3, blocks: BlockMap): Voxe
   for (const axis of AXES) {
     const d = direction[axis];
     const at = origin[axis] + d * tEnter;
-    cell[axis] = Math.min(LIMIT[axis] - 1, Math.max(0, Math.floor(at)));
+    cell[axis] = Math.min(high[axis] - 1, Math.max(low[axis], Math.floor(at)));
     if (d === 0) continue;
     step[axis] = Math.sign(d);
     tDelta[axis] = Math.abs(1 / d);
@@ -102,7 +109,7 @@ export function pickVoxel(origin: Vec3, direction: Vec3, blocks: BlockMap): Voxe
     : null;
 
   let entered = tEnter;
-  while (isInBounds(cell)) {
+  while (AXES.every((axis) => cell[axis] >= low[axis] && cell[axis] < high[axis])) {
     const occupant = occupantOf(blocks, cell);
     const axis = tNext.x < tNext.y ? (tNext.x < tNext.z ? 'x' : 'z') : tNext.y < tNext.z ? 'y' : 'z';
     // `previous` is null only when the camera itself is inside this cell.

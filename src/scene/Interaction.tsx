@@ -2,10 +2,12 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Raycaster, Vector2, Vector3, type Mesh, type MeshBasicMaterial } from 'three';
 import { traitsOf } from '../blocks/catalog';
-import { turnTowards } from '../blocks/placed';
+import { turnTowards, typeOf } from '../blocks/placed';
 import { useGameStore } from '../state/gameStore';
-import { GROUND_Y } from '../state/grid';
+import { GROUND_Y, toKey } from '../state/grid';
 import { findSpot } from '../state/placement';
+import { useViewStore } from '../state/viewStore';
+import { getWorld } from '../state/world';
 import type { Coordinates, InteractionMode } from '../types';
 import { pickVoxel } from './pickVoxel';
 import { createTapTracker } from './tapTracker';
@@ -31,7 +33,7 @@ function showAt(mesh: Mesh, { x, y, z }: Coordinates, mode: InteractionMode, sca
   material.opacity = opacity;
 }
 
-/** Turns taps into placed or removed blocks, and shows the hover ghost and tap pulse. */
+/** Turns taps into placed or removed blocks and greeted animals, and shows the hover ghost and tap pulse. */
 export function Interaction() {
   const camera = useThree((state) => state.camera);
   const canvas = useThree((state) => state.gl.domElement);
@@ -47,7 +49,7 @@ export function Interaction() {
     return turnTowards(ahead.x, ahead.z);
   }).current;
 
-  const targetAt = useRef((clientX: number, clientY: number): Coordinates | null => {
+  const aim = useRef((clientX: number, clientY: number) => {
     const rect = canvas.getBoundingClientRect();
     pointer.set(
       ((clientX - rect.left) / rect.width) * 2 - 1,
@@ -55,8 +57,25 @@ export function Interaction() {
     );
     camera.updateMatrixWorld();
     raycaster.setFromCamera(pointer, camera);
+    return raycaster.ray;
+  }).current;
+
+  /** The animal under a point, if the child is there to look at it and not to build. */
+  const animalAt = useRef((clientX: number, clientY: number) => {
+    const { isTown, isWalkMode } = useViewStore.getState();
+    if (!isTown && !(isWalkMode && useGameStore.getState().mode === 'build')) return null;
+    const { origin, direction } = aim(clientX, clientY);
+    const world = getWorld();
+    const cell = pickVoxel(origin, direction, world.blocks, world)?.block;
+    const block = cell && world.blocks[toKey(cell)];
+    return block && traitsOf(typeOf(block)).isAnimal ? { key: toKey(cell), type: typeOf(block) } : null;
+  }).current;
+
+  const targetAt = useRef((clientX: number, clientY: number): Coordinates | null => {
+    if (useViewStore.getState().isTown || animalAt(clientX, clientY)) return null;
+    const { origin, direction } = aim(clientX, clientY);
     const { blocks, mode, selectedBlock } = useGameStore.getState();
-    const pick = pickVoxel(raycaster.ray.origin, raycaster.ray.direction, blocks);
+    const pick = pickVoxel(origin, direction, blocks);
     if (mode === 'break') return pick?.block ?? null;
     const place = pick?.place ?? null;
     if (!place) return null;
@@ -86,6 +105,12 @@ export function Interaction() {
     const onUp = (event: PointerEvent) => {
       if (event.pointerType === 'mouse' && event.button !== 0) return;
       if (!taps.up(event.pointerId, event.clientX, event.clientY)) return;
+      const animal = animalAt(event.clientX, event.clientY);
+      if (animal) {
+        useViewStore.getState().greet(animal.key, animal.type);
+        invalidate();
+        return;
+      }
       const at = targetAt(event.clientX, event.clientY);
       if (!at) return;
       const { mode, placeBlock, breakBlock } = useGameStore.getState();
@@ -120,7 +145,7 @@ export function Interaction() {
       window.removeEventListener('blur', onBlur);
       unsubscribe();
     };
-  }, [canvas, facing, invalidate, targetAt]);
+  }, [animalAt, canvas, facing, invalidate, targetAt]);
 
   useFrame(() => {
     if (!ghost.current || !pulse.current) return;

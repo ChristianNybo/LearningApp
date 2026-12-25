@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { getStrings } from '../i18n';
 import { useGameStore } from '../state/gameStore';
+import { useViewStore } from '../state/viewStore';
 import { sfx, unlockSfx } from './sfx';
 import { speech } from './speech';
 
@@ -25,11 +26,17 @@ export function useGameAudio() {
         void speech.speak(strings.outOfBlocks, strings.locale);
       }
     });
+    const unsubscribeView = useViewStore.subscribe((now, before) => {
+      if (!now.greeted || now.greeted === before.greeted) return;
+      const strings = getStrings();
+      void speech.speak(strings.animalName(strings.blocks[now.greeted.type]), strings.locale);
+    });
     return () => {
       window.removeEventListener('click', unlockSpeech, { capture: true });
       window.removeEventListener('pointerup', unlockSfx);
       document.removeEventListener('visibilitychange', onHide);
       unsubscribe();
+      unsubscribeView();
     };
   }, []);
 }

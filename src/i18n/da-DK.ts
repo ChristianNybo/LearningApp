@@ -114,6 +114,9 @@ export const daDK = {
     open: (id: number) => `Åbn byggeri ${id}`,
   },
 
+  /** Said when an animal is tapped. */
+  animalName: (name: string) => `${name}!`,
+
   // Town
   town: {
     title: 'Min by',

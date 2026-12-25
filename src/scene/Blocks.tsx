@@ -23,10 +23,11 @@ import type { Shape } from '../blocks/shapes';
 import { fromKey, GROUND_Y } from '../state/grid';
 import { useWorld } from '../state/world';
 import type { BlockType, Coordinates, Turn } from '../types';
+import { Heartbeat, Herd } from './Herd';
 import { createModelGeometry } from './modelGeometry';
 import { createShapeGeometry } from './shapeGeometry';
 
-interface Cell extends Coordinates {
+export interface Cell extends Coordinates {
   turn: Turn;
 }
 
@@ -142,5 +143,17 @@ export function Blocks() {
     return found;
   }, [blocks]);
 
-  return [...groups].map(([name, group]) => <BlockInstances key={name} {...group} />);
+  const isAnimal = ({ kind }: { kind: Kind }) => traitsOf(kind.type).isAnimal && !kind.isFlat;
+  return (
+    <>
+      {[...groups].map(([name, group]) =>
+        isAnimal(group) ? (
+          <Herd key={name} type={group.kind.type} cells={group.cells} />
+        ) : (
+          <BlockInstances key={name} {...group} />
+        ),
+      )}
+      {[...groups.values()].some(isAnimal) && <Heartbeat />}
+    </>
+  );
 }

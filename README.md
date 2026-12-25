@@ -71,6 +71,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] Animals look at the child when placed, *Drej* turns them, and large ones need the room they fill.
 - [ ] Animals can stand on blocks, but not on other animals.
 - [ ] Animals never hang in the air. They drop to the nearest surface when placed, and when the block under them is removed.
+- [ ] Animals breathe, look around and wag their tails. Tapping one in walking mode or in *Min by* makes it hop and say its name.
 - [ ] An animal behind a fence can be tapped between the bars, and *Fjern* removes a large one from any side.
 
 **Min by**
@@ -104,7 +105,8 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 Wishes from playtesting, not planned in detail yet:
 
 - **Recorded single letters.** They are said by the phone's own voice for now, because the recorded voice was unclear on letters alone. Recording them ourselves would be the best fix.
-- **Moving animals.** They stand still for now.
+- **Wandering animals.** They only move on the spot for now. They could walk around inside their fences.
+- **Animal sounds.** Recorded roars and moos, perhaps our own.
 - **Build across plates.** *Min by* shows the builds together, but each is still built on its own plate.
 
 ## Vision & Design Principles

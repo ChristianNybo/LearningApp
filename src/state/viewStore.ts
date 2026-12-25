@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import type { BlockType } from '../types';
 import { STANDING, type WalkDirection } from './walk';
 
 interface ViewState {
@@ -13,6 +14,9 @@ interface ViewState {
   isTown: boolean;
   /** Where the child is walking right now. */
   walk: WalkDirection;
+  /** The animal that was greeted last: its cell in the world, and when. */
+  greeted: { key: string; type: BlockType; at: number } | null;
+  greet: (key: string, type: BlockType) => void;
   setHudInsets: (hudTop: number, hudBottom: number) => void;
   /** Shows the whole grid. Also leaves walking mode. */
   requestHome: () => void;
@@ -28,6 +32,8 @@ export const useViewStore = create<ViewState>()((set) => ({
   isWalkMode: false,
   isTown: false,
   walk: STANDING,
+  greeted: null,
+  greet: (key, type) => set({ greeted: { key, type, at: performance.now() } }),
   setHudInsets: (hudTop, hudBottom) => set({ hudTop, hudBottom }),
   requestHome: () =>
     set((state) => ({ homeRequests: state.homeRequests + 1, isWalkMode: false, walk: STANDING })),

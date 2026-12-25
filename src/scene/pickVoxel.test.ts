@@ -65,3 +65,10 @@ test('a floor tile can be removed, and built on', () => {
 test('the back of a large animal belongs to the animal', () => {
   expect(pickVoxel({ x: 6.2, y: 30, z: 4.2 }, down, { '5,0,5': 'elephant:0' })?.block).toEqual({ x: 5, y: 0, z: 5 });
 });
+
+test('blocks outside the plate can be found in a larger world', () => {
+  const blocks = { '-10,0,20': 'pig' } as const;
+  const origin = { x: -9.5, y: 30, z: 20.5 };
+  expect(pickVoxel(origin, down, blocks)).toBeNull();
+  expect(pickVoxel(origin, down, blocks, { minX: -16, minZ: 0, maxX: 16, maxZ: 32 })?.block).toEqual({ x: -10, y: 0, z: 20 });
+});
