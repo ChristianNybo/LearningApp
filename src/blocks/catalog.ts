@@ -4,7 +4,7 @@ import type { Shape } from './shapes';
 /** Blocks every child has from the start. */
 export const STARTER_BLOCKS: readonly BlockType[] = ['grass', 'wood', 'brick', 'glass', 'roof', 'door'];
 
-export const PACK_IDS = ['colors', 'garden', 'roofs', 'castle', 'candy', 'magic'] as const;
+export const PACK_IDS = ['colors', 'garden', 'roofs', 'floors', 'castle', 'candy', 'magic'] as const;
 export type PackId = (typeof PACK_IDS)[number];
 
 export interface Pack {
@@ -19,6 +19,7 @@ export const PACKS: readonly Pack[] = [
   { id: 'colors', price: 8, blocks: ['red', 'yellow', 'blue', 'pink'] },
   { id: 'garden', price: 16, blocks: ['flower', 'leaves', 'log', 'water'] },
   { id: 'roofs', price: 16, blocks: ['woodstairs', 'stonestairs', 'roofslope', 'redslope'] },
+  { id: 'floors', price: 16, blocks: ['road', 'pavement', 'woodfloor', 'checkerfloor'] },
   { id: 'castle', price: 24, blocks: ['stone', 'gold', 'banner', 'bookshelf'] },
   { id: 'candy', price: 24, blocks: ['chocolate', 'candycane', 'cake', 'sprinkles'] },
   { id: 'magic', price: 32, blocks: ['rainbow', 'star', 'lamp', 'diamond'] },
@@ -33,6 +34,8 @@ export const availableBlocks = (ownedPacks: readonly PackId[], creativeMode: boo
 interface Traits {
   /** Set for blocks that are not a whole cube. These can be turned. */
   shape?: Shape;
+  /** Covers the ground without any height. */
+  isTile?: boolean;
   /** Plants are two crossed pictures instead of a cube. */
   isPlant?: boolean;
   /** Blocks behind it can be seen. */
@@ -50,6 +53,10 @@ const TRAITS: Partial<Record<BlockType, Traits>> = {
   water: { isSeeThrough: true, isPassable: true },
   star: { isGlowing: true },
   lamp: { isGlowing: true },
+  road: { isTile: true },
+  pavement: { isTile: true },
+  woodfloor: { isTile: true },
+  checkerfloor: { isTile: true },
   woodstairs: { shape: 'stairs' },
   stonestairs: { shape: 'stairs' },
   roofslope: { shape: 'slope' },

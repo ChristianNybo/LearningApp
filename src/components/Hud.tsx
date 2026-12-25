@@ -10,6 +10,7 @@ import { ModeToggle } from './ModeToggle';
 import { ParentGate } from './ParentGate';
 import { ParentPanel } from './ParentPanel';
 import { ShopPanel } from './ShopPanel';
+import { TownBar } from './TownBar';
 import { TurnButton } from './TurnButton';
 import { useWalkKeys } from './useWalkKeys';
 import { WalkModeButton } from './WalkModeButton';
@@ -21,6 +22,7 @@ export function Hud() {
   const isCreative = useGameStore((state) => state.settings.creativeMode);
   const walkPad = useGameStore((state) => state.settings.walkPad);
   const isWalkMode = useViewStore((state) => state.isWalkMode);
+  const isTown = useViewStore((state) => state.isTown);
   const nudges = useGameStore((state) => state.emptyPoolNudges);
   const requestHome = useViewStore((state) => state.requestHome);
   const setHudInsets = useViewStore((state) => state.setHudInsets);
@@ -91,20 +93,26 @@ export function Hud() {
       >
         {isWalkMode && <WalkPad side={walkPad} />}
         <WalkModeButton side={walkPad === 'left' ? 'right' : 'left'} />
-        <TurnButton side={walkPad === 'left' ? 'right' : 'left'} />
-        <div className="flex shrink-0 items-center gap-2">
-          <ModeToggle />
-          <button
-            type="button"
-            aria-label={strings.earnLabel}
-            onClick={() => setIsLearning(true)}
-            className={`flex h-14 items-center gap-1 rounded-2xl bg-amber-300 px-3 text-lg font-extrabold text-amber-950 shadow-md active:scale-95 ${inventory === 0 && !isCreative ? 'beckon' : ''}`}
-          >
-            <PlusIcon />
-            {strings.earn}
-          </button>
-        </div>
-        <Hotbar onOpenShop={openShop} />
+        {isTown ? (
+          <TownBar />
+        ) : (
+          <>
+            <TurnButton side={walkPad === 'left' ? 'right' : 'left'} />
+            <div className="flex shrink-0 items-center gap-2">
+              <ModeToggle />
+              <button
+                type="button"
+                aria-label={strings.earnLabel}
+                onClick={() => setIsLearning(true)}
+                className={`flex h-14 items-center gap-1 rounded-2xl bg-amber-300 px-3 text-lg font-extrabold text-amber-950 shadow-md active:scale-95 ${inventory === 0 && !isCreative ? 'beckon' : ''}`}
+              >
+                <PlusIcon />
+                {strings.earn}
+              </button>
+            </div>
+            <Hotbar onOpenShop={openShop} />
+          </>
+        )}
       </div>
       {isLearning && <LearningRound onClose={closeLearning} />}
       {isChoosing && <BuildsPanel onClose={closeBuilds} />}

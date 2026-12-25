@@ -62,6 +62,15 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] The purple *Drej* button turns the last piece. It only shows while stairs or a roof are chosen.
 - [ ] In walking mode, stairs and roofs are walked up and down smoothly.
 
+**Roads and floors**
+- [ ] A tile lies flat on the ground and costs one block. Another kind of tile replaces it for free, and *Fjern* gives the block back.
+- [ ] Roads join up by themselves, and blocks can stand on tiles.
+
+**Min by**
+- [ ] With two builds or more, *Min by* in the picture menu shows them all side by side, from above and in walking mode.
+- [ ] *Flyt huse* swaps two plots with two taps, and the town is the same after closing the game.
+- [ ] While building, a flat strip outside the plate shows the edge of each neighbour, and roads join up with it.
+
 **Voice**
 - [ ] The recorded Danish voice is used everywhere, also offline and with the iPhone's silent switch on.
 - [ ] Every letter is said clearly. `npm run voice -- --redo "g|t"` records letters again (see `tools/record-voice.mjs`).
@@ -88,7 +97,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 Wishes from playtesting, not planned in detail yet:
 
 - **Clearer single letters.** The recorded voice says whole sentences well, but letters on their own are not good enough. Options: record them ourselves, or try another voice or spelled-out letter names.
-- **Connect the build plates.** Put several builds next to each other, so that houses from different builds become one world to look at and walk around in.
+- **Build across plates.** *Min by* shows the builds together, but each is still built on its own plate.
 
 ## Vision & Design Principles
 

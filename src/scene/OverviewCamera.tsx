@@ -3,22 +3,22 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Spherical, Vector3, type PerspectiveCamera } from 'three';
 import { useViewStore } from '../state/viewStore';
+import { useWorld } from '../state/world';
 import { CAMERA_FOV, CAMERA_TARGET, computeHomeView } from './framing';
 import { fly, readPose, setLens, type PoseFlight } from './pose';
 
-const TARGET = new Vector3(...CAMERA_TARGET);
 const HOME_DURATION_MS = 450;
 const NEAR = 0.5;
 const offset = new Vector3();
 const spherical = new Spherical();
 
-function moveCamera(camera: PerspectiveCamera, radius: number, polar: number, azimuth: number) {
-  camera.position.setFromSphericalCoords(radius, polar, azimuth).add(TARGET);
-  camera.lookAt(TARGET);
+function moveCamera(camera: PerspectiveCamera, target: Vector3, radius: number, polar: number, azimuth: number) {
+  camera.position.setFromSphericalCoords(radius, polar, azimuth).add(target);
+  camera.lookAt(target);
 }
 
-const readCamera = (camera: PerspectiveCamera) =>
-  spherical.setFromVector3(offset.copy(camera.position).sub(TARGET));
+const readCamera = (camera: PerspectiveCamera, target: Vector3) =>
+  spherical.setFromVector3(offset.copy(camera.position).sub(target));
 
 /** Orbit camera that looks at the whole grid from above. */
 export function OverviewCamera() {
@@ -30,9 +30,14 @@ export function OverviewCamera() {
   const hudBottom = useViewStore((state) => state.hudBottom);
   const homeRequests = useViewStore((state) => state.homeRequests);
 
+  const { minX, minZ, maxX, maxZ } = useWorld();
+  const target = useMemo(
+    () => new Vector3((minX + maxX) / 2, CAMERA_TARGET[1], (minZ + maxZ) / 2),
+    [minX, minZ, maxX, maxZ],
+  );
   const home = useMemo(
-    () => computeHomeView(width, height, hudTop, hudBottom),
-    [width, height, hudTop, hudBottom],
+    () => computeHomeView(width, height, hudTop, hudBottom, { width: maxX - minX, depth: maxZ - minZ }),
+    [width, height, hudTop, hudBottom, minX, minZ, maxX, maxZ],
   );
   /** Set while returning from walking mode. The orbit controls wait until it is done. */
   const arrival = useRef<PoseFlight | null>(null);
@@ -48,12 +53,12 @@ export function OverviewCamera() {
     // Centre the grid between the HUD bars rather than in the full canvas.
     setLens(camera, width, height, CAMERA_FOV, home.shiftY);
     if (framedDistance.current === null || !hasMoved.current) {
-      moveCamera(camera, home.distance, home.polar, home.azimuth);
+      moveCamera(camera, target, home.distance, home.polar, home.azimuth);
     } else {
       // Rotating the phone keeps the child's angle and relative zoom.
-      const current = readCamera(camera);
+      const current = readCamera(camera, target);
       const radius = current.radius * (home.distance / framedDistance.current);
-      moveCamera(camera, radius, current.phi, current.theta);
+      moveCamera(camera, target, radius, current.phi, current.theta);
     }
     framedDistance.current = home.distance;
     flight.current = null;
@@ -64,7 +69,7 @@ export function OverviewCamera() {
     }
     camera.userData.hasOverview = true;
     invalidate();
-  }, [camera, height, home, invalidate, width]);
+  }, [camera, height, home, invalidate, target, width]);
 
   const handledRequest = useRef(homeRequests);
   useEffect(() => {
@@ -77,10 +82,10 @@ export function OverviewCamera() {
       controls.current.update();
       controls.current.enableDamping = true;
     }
-    const from = readCamera(camera);
+    const from = readCamera(camera, target);
     flight.current = { start: performance.now(), radius: from.radius, polar: from.phi, azimuth: from.theta };
     invalidate();
-  }, [camera, homeRequests, invalidate]);
+  }, [camera, homeRequests, invalidate, target]);
 
   // Touching the canvas hands control straight back to the child.
   useEffect(() => {
@@ -117,6 +122,7 @@ export function OverviewCamera() {
     const turn = Math.atan2(Math.sin(home.azimuth - from.azimuth), Math.cos(home.azimuth - from.azimuth));
     moveCamera(
       camera,
+      target,
       from.radius + (home.distance - from.radius) * eased,
       from.polar + (home.polar - from.polar) * eased,
       from.azimuth + turn * eased,
@@ -132,7 +138,7 @@ export function OverviewCamera() {
   return (
     <OrbitControls
       ref={controls}
-      target={TARGET}
+      target={target}
       enablePan={false}
       dampingFactor={0.15}
       rotateSpeed={0.7}

@@ -1,7 +1,8 @@
 import { traitsOf } from '../blocks/catalog';
 import { turnOf, typeOf } from '../blocks/placed';
 import { walkHeight } from '../blocks/shapes';
-import { GRID_SIZE, MAX_HEIGHT, toKey } from '../state/grid';
+import { MAX_HEIGHT, toKey } from '../state/grid';
+import { PLATE_BOUNDS, type Bounds } from '../state/town';
 import type { BlockMap } from '../types';
 
 /** Where the child stands in walking mode. `floor` is the height of the ground under their feet. */
@@ -79,7 +80,7 @@ export function settle(blocks: BlockMap, walker: Walker): Walker {
   return floor === walker.floor ? walker : { ...walker, floor };
 }
 
-const clampToWorld = (n: number) => Math.min(GRID_SIZE + OUTSIDE, Math.max(-OUTSIDE, n));
+const clampToWorld = (n: number, min: number, max: number) => Math.min(max + OUTSIDE, Math.max(min - OUTSIDE, n));
 
 /**
  * When something blocks the way, looks for an opening just to the side and shifts the walker
@@ -109,9 +110,10 @@ export function moveWalker(
   yaw: number,
   right: number,
   ahead: number,
+  { minX, minZ, maxX, maxZ }: Bounds = PLATE_BOUNDS,
 ): Walker {
-  const x = clampToWorld(walker.x - Math.sin(yaw) * ahead + Math.cos(yaw) * right);
-  const z = clampToWorld(walker.z - Math.cos(yaw) * ahead - Math.sin(yaw) * right);
+  const x = clampToWorld(walker.x - Math.sin(yaw) * ahead + Math.cos(yaw) * right, minX, maxX);
+  const z = clampToWorld(walker.z - Math.cos(yaw) * ahead - Math.sin(yaw) * right, minZ, maxZ);
   let moved = walker;
   const isMostlyX = Math.abs(x - walker.x) > Math.abs(z - walker.z);
   const alongX = findFloor(blocks, x, moved.z, moved.floor, 1);

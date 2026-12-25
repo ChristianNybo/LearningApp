@@ -7,6 +7,7 @@ export const BLOCK_TYPES = [
   ...(['stone', 'gold', 'banner', 'bookshelf'] as const),
   ...(['chocolate', 'candycane', 'cake', 'sprinkles'] as const),
   ...(['rainbow', 'star', 'lamp', 'diamond'] as const),
+  ...(['road', 'pavement', 'woodfloor', 'checkerfloor'] as const),
   ...(['woodstairs', 'stonestairs', 'roofslope', 'redslope'] as const),
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
@@ -16,7 +17,7 @@ export type Turn = 0 | 1 | 2 | 3;
 export type PlacedBlock = BlockType | `${BlockType}:${number}`;
 export type InteractionMode = 'build' | 'break';
 
-/** Integer grid cell. The block fills the unit cube from (x, y, z) to (x+1, y+1, z+1). */
+/** Integer grid cell. Floor tiles lie on the ground and have y = -1. Any other block fills the unit cube from (x, y, z) to (x+1, y+1, z+1). */
 export interface Coordinates {
   x: number;
   y: number;
@@ -32,6 +33,9 @@ export interface Build {
   id: number;
   blocks: BlockMap;
 }
+
+/** The build on each plot of the town, by id, or null for an empty plot. */
+export type Town = (number | null)[];
 
 export const MATH_KINDS = ['sum', 'missing-number', 'sequence', 'compare', 'pattern'] as const;
 export type MathKind = (typeof MATH_KINDS)[number];

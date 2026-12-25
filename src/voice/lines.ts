@@ -30,6 +30,8 @@ export function allSentences(strings: Strings): Map<string, string> {
     strings.pattern,
     strings.builds.spoken,
     shop.spoken,
+    strings.town.spoken,
+    strings.town.moveSpoken,
     ...PACKS.flatMap(({ id, price }) => [shop.offer(shop.packs[id], price), shop.bought(shop.packs[id])]),
     ...range(1, highestPrice).flatMap((count) => PACKS.map(({ id }) => shop.missing(shop.packs[id], count))),
     // Smallest numbers first, so that only the hardest sums are missing if recording stops early.

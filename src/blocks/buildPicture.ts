@@ -1,8 +1,9 @@
-import { fromKey, GRID_SIZE, toKey } from '../state/grid';
+import { fromKey, GRID_SIZE, GROUND_Y, toKey } from '../state/grid';
 import type { BlockMap, BlockType } from '../types';
 import { traitsOf } from './catalog';
 import { drawShape } from './drawShape';
-import { FACE_SIZE, paintFace } from './faces';
+import { FACE_SIZE, paintFace, paintRoad } from './faces';
+import { roadLinks } from './roads';
 import { turnOf, typeOf } from './placed';
 
 const WIDTH = 320;
@@ -15,9 +16,9 @@ type Point = [x: number, y: number];
 const project = (x: number, y: number, z: number): Point => [(x - z) * TILE_X, (x + z) * TILE_Y - y * BLOCK_Y];
 
 const faces = new Map<string, HTMLCanvasElement>();
-function face(type: BlockType, side: 'side' | 'top') {
-  const key = `${type}-${side}`;
-  if (!faces.has(key)) faces.set(key, paintFace(type, side));
+function face(type: BlockType, side: 'side' | 'top', links?: number) {
+  const key = `${type}-${side}-${links}`;
+  if (!faces.has(key)) faces.set(key, links === undefined ? paintFace(type, side) : paintRoad(links));
   return faces.get(key)!;
 }
 
@@ -76,9 +77,15 @@ export function buildPicture(blocks: BlockMap): string {
     return !isSeeThrough && !shape;
   };
 
+  for (const { x, z, type } of cells.filter(({ y }) => y === GROUND_Y)) {
+    const image = face(type, 'top', type === 'road' ? roadLinks(blocks, x, z) : undefined);
+    drawFace(image, at(x, 0, z), at(x + 1, 0, z), at(x, 0, z + 1), 0);
+  }
+
   // Farthest first, so nearer blocks cover the ones behind them.
-  cells.sort((a, b) => a.x + a.y + a.z - (b.x + b.y + b.z));
-  for (const { x, y, z, type, turn } of cells) {
+  const standing = cells.filter(({ y }) => y !== GROUND_Y);
+  standing.sort((a, b) => a.x + a.y + a.z - (b.x + b.y + b.z));
+  for (const { x, y, z, type, turn } of standing) {
     if (traitsOf(type).isPlant) {
       // Upright picture across the middle of the cell.
       const [px, py] = at(x + 0.5, y, z + 0.5);

@@ -1,8 +1,10 @@
-import { BLOCK_TYPES, type BlockMap, type BlockType, type Build, type GameSettings, type PlacedBlock } from '../types';
+import { BLOCK_TYPES, type BlockMap, type BlockType, type Build, type Coordinates, type GameSettings, type PlacedBlock, type Town } from '../types';
 import { availableBlocks, PACK_IDS, traitsOf, type PackId } from '../blocks/catalog';
+import { typeOf } from '../blocks/placed';
 import { currentBuilds, STARTING_BLOCKS, useGameStore } from './gameStore';
-import { fromKey, isInBounds, toKey } from './grid';
+import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
 import { parseSettings } from './settings';
+import { TOWN_COLUMNS, TOWN_ROWS } from './town';
 
 export const SAVE_KEY = 'learning-app:save';
 /** Keeps the last save that was unreadable or from an older version, so it can still be rescued. */
@@ -19,6 +21,8 @@ export interface SaveState {
   settings: GameSettings;
   /** Missing in saves from before the shop existed. */
   ownedPacks: PackId[];
+  /** Missing in saves from before the town existed. */
+  town: Town;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -32,12 +36,22 @@ function isPlacedBlock(value: unknown): value is PlacedBlock {
   return isBlockType(type) && (turn === undefined || traitsOf(type).shape !== undefined);
 }
 
+/** Floor tiles belong on the ground, and everything else above it. */
+const fits = (block: PlacedBlock, cell: Coordinates) =>
+  traitsOf(typeOf(block)).isTile ? isGroundCell(cell) : isInBounds(cell);
+
+function parseTown(value: unknown, builds: Build[]): Town {
+  if (!Array.isArray(value)) return [];
+  const town: Town = value.slice(0, TOWN_COLUMNS * TOWN_ROWS);
+  return town.map((id, plot) => (builds.some((build) => build.id === id) && town.indexOf(id) === plot ? id : null));
+}
+
 function parseBlocks(value: Record<string, unknown>): BlockMap {
   const blocks: BlockMap = {};
   for (const [key, block] of Object.entries(value)) {
     const cell = fromKey(key);
     // The round trip rejects anything that is not exactly three whole numbers.
-    if (isPlacedBlock(block) && isInBounds(cell) && /^\d+,\d+,\d+$/.test(key) && toKey(cell) === key) blocks[key] = block;
+    if (isPlacedBlock(block) && fits(block, cell) && /^\d+,(-1|\d+),\d+$/.test(key) && toKey(cell) === key) blocks[key] = block;
   }
   return blocks;
 }
@@ -81,6 +95,7 @@ export function parseSave(text: string): SaveState | null {
     selectedBlock: canUse ? selectedBlock : 'grass',
     settings,
     ownedPacks,
+    town: parseTown(data.town, builds),
   };
 }
 
@@ -100,6 +115,7 @@ export function serializeGame(): string {
     selectedBlock: state.selectedBlock,
     settings: state.settings,
     ownedPacks: state.ownedPacks,
+    town: state.town,
   };
   return JSON.stringify(save);
 }
@@ -150,7 +166,7 @@ export function startPersistence() {
     timer = undefined;
     saveGame(storage);
   };
-  const saved = ['blocks', 'builds', 'currentBuildId', 'inventory', 'selectedBlock', 'settings', 'ownedPacks'] as const;
+  const saved = ['blocks', 'builds', 'currentBuildId', 'inventory', 'selectedBlock', 'settings', 'ownedPacks', 'town'] as const;
   useGameStore.subscribe((now, before) => {
     if (saved.every((key) => now[key] === before[key])) return;
     window.clearTimeout(timer);

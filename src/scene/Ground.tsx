@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
-import { CanvasTexture, SRGBColorSpace } from 'three';
+import { useLayoutEffect, useMemo } from 'react';
+import { CanvasTexture, RepeatWrapping, SRGBColorSpace } from 'three';
 import { GRID_SIZE } from '../state/grid';
+import { useWorld } from '../state/world';
 
 const CELL = 64;
 
@@ -16,28 +17,45 @@ function paintGrid() {
   }
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = texture.wrapT = RepeatWrapping;
   texture.anisotropy = 8;
   return texture;
 }
 
+/** Middle of a one-cell strip just outside the plate. */
+const center = (step: number) => GRID_SIZE / 2 + step * (GRID_SIZE / 2 + 0.5);
+
 export function Ground() {
+  const { minX, minZ, maxX, maxZ, neighbours } = useWorld();
+  const [width, depth] = [maxX - minX, maxZ - minZ];
   const grid = useMemo(paintGrid, []);
-  const center = GRID_SIZE / 2;
+  useLayoutEffect(() => {
+    grid.repeat.set(width / GRID_SIZE, depth / GRID_SIZE);
+  }, [depth, grid, width]);
   return (
-    <group position={[center, 0, center]}>
-      <mesh rotation-x={-Math.PI / 2}>
-        <planeGeometry args={[GRID_SIZE, GRID_SIZE]} />
-        <meshLambertMaterial map={grid} />
-      </mesh>
-      {/* Earth-coloured edge that shows where the building area ends. */}
-      <mesh position-y={-0.26}>
-        <boxGeometry args={[GRID_SIZE + 0.5, 0.5, GRID_SIZE + 0.5]} />
-        <meshLambertMaterial color="#b98149" />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={-0.4}>
-        <circleGeometry args={[300, 48]} />
-        <meshLambertMaterial color="#a5dd8c" />
-      </mesh>
-    </group>
+    <>
+      <group position={[(minX + maxX) / 2, 0, (minZ + maxZ) / 2]}>
+        <mesh rotation-x={-Math.PI / 2}>
+          <planeGeometry args={[width, depth]} />
+          <meshLambertMaterial map={grid} />
+        </mesh>
+        {/* Earth-coloured edge that shows where the building area ends. */}
+        <mesh position-y={-0.3}>
+          <boxGeometry args={[width + 0.5, 0.5, depth + 0.5]} />
+          <meshLambertMaterial color="#b98149" />
+        </mesh>
+        <mesh rotation-x={-Math.PI / 2} position-y={-0.4}>
+          <circleGeometry args={[300 * (Math.max(width, depth) / GRID_SIZE), 48]} />
+          <meshLambertMaterial color="#a5dd8c" />
+        </mesh>
+      </group>
+      {/* The nearest strip of each neighbouring plate. What stands on it is drawn with the blocks. */}
+      {neighbours.map(({ dx, dz }) => (
+        <mesh key={`${dx},${dz}`} position={[center(dx), -0.27, center(dz)]}>
+          <boxGeometry args={[dx ? 1 : GRID_SIZE, 0.5, dz ? 1 : GRID_SIZE]} />
+          <meshLambertMaterial color="#b9dfa3" />
+        </mesh>
+      ))}
+    </>
   );
 }

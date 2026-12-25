@@ -151,3 +151,32 @@ test('ordinary blocks have no direction, and turning needs something to turn', (
   store().turnLast();
   expect(store().blocks).toEqual({ '3,0,3': 'wood' });
 });
+
+test('floor tiles lie on the ground, cost a block and can be swapped for free', () => {
+  const at = { x: 3, y: -1, z: 3 };
+  store().placeBlock(at);
+  expect(store().blocks).toEqual({});
+  store().selectBlock('road');
+  expect(store().placeBlock({ x: 3, y: 0, z: 3 })).toBe(false);
+  expect(store().placeBlock(at)).toBe(true);
+  expect(store().placeBlock(at)).toBe(false);
+  expect(store().inventory).toBe(STARTING_BLOCKS - 1);
+  store().selectBlock('pavement');
+  expect(store().placeBlock(at)).toBe(true);
+  expect(store().blocks).toEqual({ '3,-1,3': 'pavement' });
+  expect(store().inventory).toBe(STARTING_BLOCKS - 1);
+  store().selectBlock('wood');
+  expect(store().placeBlock({ x: 3, y: 0, z: 3 })).toBe(true);
+  store().breakBlock({ x: 3, y: 0, z: 3 });
+  store().breakBlock(at);
+  expect(store()).toMatchObject({ blocks: {}, inventory: STARTING_BLOCKS });
+});
+
+test('moving a build in the town swaps the two plots', () => {
+  store().placeBlock({ x: 1, y: 0, z: 1 });
+  store().startNewBuild();
+  store().swapPlots(0, 1);
+  expect(store().town.slice(0, 2)).toEqual([2, 1]);
+  store().deleteBuild(1);
+  expect(store().town.slice(0, 2)).toEqual([2, null]);
+});

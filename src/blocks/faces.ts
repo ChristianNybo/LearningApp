@@ -1,6 +1,7 @@
 import type { BlockType } from '../types';
 import { traitsOf } from './catalog';
 import { drawShape } from './drawShape';
+import { ROAD_SIDES } from './roads';
 
 export const FACE_SIZE = 64;
 const S = FACE_SIZE;
@@ -336,6 +337,55 @@ const diamond: Painter = (ctx) => {
   rim(ctx, '#2597a5', 4);
 };
 
+/** Asphalt with a kerb, which is left out towards other roads. Lines are only drawn where there is no crossing. */
+const road =
+  (links: number): Painter =>
+  (ctx) => {
+    fill(ctx, '#6d747c');
+    speckle(ctx, '#7b828a', 12);
+    const linked = ROAD_SIDES.filter(({ bit }) => links & bit);
+    for (const { bit, dx, dz } of ROAD_SIDES) {
+      ctx.save();
+      ctx.translate(S / 2, S / 2);
+      // Turn this side to the top of the picture.
+      ctx.rotate(Math.atan2(dx, -dz));
+      if (!(links & bit)) {
+        ctx.fillStyle = '#d9dcdf';
+        ctx.fillRect(-S / 2, -S / 2, S, 7);
+      } else if (linked.length <= 2) {
+        // Half dashes, which meet the other half on the next tile.
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-2.5, -S / 2, 5, 9);
+        ctx.fillRect(-2.5, -9, 5, 11);
+      }
+      ctx.restore();
+    }
+  };
+
+const pavement: Painter = (ctx) => {
+  fill(ctx, '#a3a9ae');
+  ['#cdd2d6', '#c3c9ce', '#c6cbd0', '#d2d6da'].forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.fillRect((i % 2) * 32 + 2, Math.floor(i / 2) * 32 + 2, 28, 28);
+  });
+};
+
+const woodFloor: Painter = (ctx) => {
+  fill(ctx, '#7d4a26');
+  ['#b06f3c', '#a56636', '#b97743', '#aa6a39'].forEach((color, i) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(i * 16 + 1, 0, 14, S);
+    ctx.fillStyle = '#7d4a26';
+    ctx.fillRect(i * 16, i % 2 ? 18 : 46, 16, 2);
+  });
+};
+
+const checkers: Painter = (ctx) => {
+  fill(ctx, '#ffffff');
+  ctx.fillStyle = '#d6293e';
+  for (let i = 0; i < 8; i++) ctx.fillRect(((i % 2) * 2 + (Math.floor(i / 2) % 2)) * 16, Math.floor(i / 2) * 16, 16, 16);
+};
+
 const both = (painter: Painter) => ({ side: painter, top: painter });
 
 const PAINTERS: Record<BlockType, { side: Painter; top: Painter }> = {
@@ -343,6 +393,10 @@ const PAINTERS: Record<BlockType, { side: Painter; top: Painter }> = {
   wood: { side: planks, top: planks },
   brick: { side: bricks, top: bricks },
   glass: { side: glass, top: glass },
+  road: both(road(1 + 4)),
+  pavement: both(pavement),
+  woodfloor: both(woodFloor),
+  checkerfloor: both(checkers),
   woodstairs: both(planks),
   stonestairs: both(stone),
   roofslope: { side: planks, top: roofTiles },
@@ -371,12 +425,17 @@ const PAINTERS: Record<BlockType, { side: Painter; top: Painter }> = {
   diamond: both(diamond),
 };
 
-export function paintFace(type: BlockType, face: 'side' | 'top'): HTMLCanvasElement {
+function paint(painter: Painter): HTMLCanvasElement {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = S;
-  PAINTERS[type][face](canvas.getContext('2d')!);
+  painter(canvas.getContext('2d')!);
   return canvas;
 }
+
+export const paintFace = (type: BlockType, face: 'side' | 'top') => paint(PAINTERS[type][face]);
+
+/** A road tile that joins the roads on some of its sides. See `roadLinks`. */
+export const paintRoad = (links: number) => paint(road(links));
 
 const iconCache = new Map<BlockType, string>();
 
@@ -425,6 +484,14 @@ export function blockIcon(type: BlockType): string {
     ctx.fillStyle = `rgba(0,0,0,${shade})`;
     ctx.fillRect(0, 0, S, S);
   };
+
+  if (traitsOf(type).isTile) {
+    const [y, thickness] = [34, 9];
+    drawFace(side, [halfW, slope], [0, thickness], [midX - halfW, y + slope], 0.35);
+    drawFace(side, [halfW, -slope], [0, thickness], [midX, y + slope * 2], 0.5);
+    drawFace(side, [halfW, slope], [-halfW, slope], [midX, y], 0);
+    return remember(canvas);
+  }
 
   drawFace(paintFace(type, 'top'), [halfW, slope], [-halfW, slope], [midX, topY], 0);
   drawFace(side, [halfW, slope], [0, height], [midX - halfW, topY + slope], 0.06);

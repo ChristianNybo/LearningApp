@@ -7,7 +7,7 @@ import type { BlockMap, Coordinates, PlacedBlock } from '../types';
 type Vec3 = Coordinates;
 
 export interface VoxelPick {
-  /** The block under the pointer, or null when the pointer is on bare ground. */
+  /** The block under the pointer, which can be a floor tile, or null on bare ground. */
   block: Coordinates | null;
   /** The empty cell where a new block would land, or null if that is outside the world. */
   place: Coordinates | null;
@@ -87,5 +87,5 @@ export function pickVoxel(origin: Vec3, direction: Vec3, blocks: BlockMap): Voxe
     tNext[axis] += tDelta[axis];
   }
 
-  return cell.y < 0 ? { block: null, place: previous } : null;
+  return cell.y < 0 ? { block: blocks[toKey(cell)] ? { ...cell } : null, place: previous } : null;
 }

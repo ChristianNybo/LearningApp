@@ -1,13 +1,11 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Euler, Quaternion, Vector3, type PerspectiveCamera } from 'three';
-import { useGameStore } from '../state/gameStore';
-import { GRID_SIZE } from '../state/grid';
 import { useViewStore } from '../state/viewStore';
+import { getWorld } from '../state/world';
 import { fly, readPose, setLens, type PoseFlight } from './pose';
 import { eyeHeight, moveWalker, settle, type Walker } from './walker';
 
-const CENTER = GRID_SIZE / 2;
 /** Blocks per second. */
 const SPEED = 3.6;
 /** Radians turned per pixel dragged. */
@@ -22,11 +20,14 @@ const fieldOfView = (width: number, height: number) => (width < height ? 78 : 58
 
 /** Starts just outside the grid on the side the camera was on, facing the middle. */
 function startWalking(camera: PerspectiveCamera) {
-  const angle = Math.atan2(camera.position.x - CENTER, camera.position.z - CENTER);
-  const place = (n: number) => Math.min(GRID_SIZE + 2, Math.max(-2, CENTER + n * 14));
-  const [x, z] = [place(Math.sin(angle)), place(Math.cos(angle))];
-  const walker: Walker = settle(useGameStore.getState().blocks, { x, z, floor: 0 });
-  return { walker, yaw: Math.atan2(x - CENTER, z - CENTER), pitch: -0.08 };
+  const { blocks, minX, minZ, maxX, maxZ } = getWorld();
+  const [centerX, centerZ] = [(minX + maxX) / 2, (minZ + maxZ) / 2];
+  const angle = Math.atan2(camera.position.x - centerX, camera.position.z - centerZ);
+  const reach = Math.max(maxX - minX, maxZ - minZ) * 0.875;
+  const x = Math.min(maxX + 2, Math.max(minX - 2, centerX + Math.sin(angle) * reach));
+  const z = Math.min(maxZ + 2, Math.max(minZ - 2, centerZ + Math.cos(angle) * reach));
+  const walker: Walker = settle(blocks, { x, z, floor: 0 });
+  return { walker, yaw: Math.atan2(x - centerX, z - centerZ), pitch: -0.08 };
 }
 
 /** First-person camera: the pad walks, and dragging turns the head on the spot. */
@@ -36,7 +37,7 @@ export function WalkCamera() {
   const invalidate = useThree((state) => state.invalidate);
   const { width, height } = useThree((state) => state.size);
 
-  const walker = useRef<Walker>({ x: CENTER, z: CENTER, floor: 0 });
+  const walker = useRef<Walker>({ x: 0, z: 0, floor: 0 });
   const look = useRef({ yaw: 0, pitch: 0 });
   /** Actual eye position. It follows the walker smoothly over steps and under doors. */
   const eyeY = useRef(0);
@@ -48,7 +49,7 @@ export function WalkCamera() {
     const start = startWalking(camera);
     walker.current = start.walker;
     look.current = { yaw: start.yaw, pitch: start.pitch };
-    eyeY.current = start.walker.floor + eyeHeight(useGameStore.getState().blocks, start.walker);
+    eyeY.current = start.walker.floor + eyeHeight(getWorld().blocks, start.walker);
     camera.near = NEAR;
     const { innerWidth, innerHeight } = window;
     flight.current = {
@@ -116,7 +117,8 @@ export function WalkCamera() {
       invalidate();
       return;
     }
-    const { blocks } = useGameStore.getState();
+    const world = getWorld();
+    const { blocks } = world;
     const { walk } = useViewStore.getState();
     // The first frame after a pause reports the whole pause, so cap it.
     const seconds = Math.min(delta, 0.05);
@@ -128,7 +130,7 @@ export function WalkCamera() {
       step.right += (walk.right - step.right) * ease;
       step.ahead += (walk.ahead - step.ahead) * ease;
       const reach = SPEED * seconds;
-      walker.current = moveWalker(blocks, walker.current, look.current.yaw, step.right * reach, step.ahead * reach);
+      walker.current = moveWalker(blocks, walker.current, look.current.yaw, step.right * reach, step.ahead * reach, world);
       invalidate();
     } else {
       step.right = step.ahead = 0;

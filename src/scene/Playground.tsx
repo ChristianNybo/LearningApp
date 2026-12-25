@@ -3,6 +3,9 @@ import { Blocks } from './Blocks';
 import { CameraRig } from './CameraRig';
 import { CAMERA_FOV } from './framing';
 import { Ground } from './Ground';
+import { GRID_SIZE } from '../state/grid';
+import { useViewStore } from '../state/viewStore';
+import { useWorld } from '../state/world';
 import { Interaction } from './Interaction';
 
 const SKY = '#9bdcff';
@@ -10,7 +13,15 @@ const SKY = '#9bdcff';
 /** Phones get a lower pixel ratio to save battery and stay cool. */
 const isSmallOrTouch = window.matchMedia('(pointer: coarse), (max-width: 640px)').matches;
 
+/** Hides the edge of the world. Starts farther away around a town, which is seen from a greater distance. */
+function Haze() {
+  const { minX, minZ, maxX, maxZ } = useWorld();
+  const scale = Math.max(maxX - minX, maxZ - minZ) / GRID_SIZE;
+  return <fog key={scale} attach="fog" args={[SKY, 110 * scale, 280 * scale]} />;
+}
+
 export function Playground() {
+  const isTown = useViewStore((state) => state.isTown);
   return (
     <div className="playground">
       {/* frameloop="demand" draws only when something changes, which saves battery. */}
@@ -18,16 +29,16 @@ export function Playground() {
         flat
         frameloop="demand"
         dpr={[1, isSmallOrTouch ? 1.5 : 2]}
-        camera={{ fov: CAMERA_FOV, near: 0.5, far: 500 }}
+        camera={{ fov: CAMERA_FOV, near: 0.5, far: 3000 }}
       >
         <color attach="background" args={[SKY]} />
-        <fog attach="fog" args={[SKY, 110, 280]} />
+        <Haze />
         <hemisphereLight args={['#ffffff', '#b8d8a0', 2.1]} />
         <directionalLight position={[10, 20, 14]} intensity={1.5} />
         <CameraRig />
         <Ground />
         <Blocks />
-        <Interaction />
+        {!isTown && <Interaction />}
       </Canvas>
     </div>
   );

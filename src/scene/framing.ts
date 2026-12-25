@@ -6,6 +6,7 @@ export const CAMERA_TARGET = [GRID_SIZE / 2, 1, GRID_SIZE / 2] as const;
 /** Height that should fit in the Home view along with the full ground grid. */
 const FRAMED_HEIGHT = 3;
 const MARGIN = 0.95;
+const PLATE = { width: GRID_SIZE, depth: GRID_SIZE };
 
 export interface HomeView {
   /** Horizontal angle around the grid, in radians. */
@@ -18,10 +19,10 @@ export interface HomeView {
 }
 
 /**
- * Finds the closest camera distance that shows the whole grid in the part of the
+ * Finds the closest camera distance that shows the whole grid, or a town of another size, in the part of the
  * viewport that the HUD leaves free.
  */
-export function computeHomeView(width: number, height: number, hudTop: number, hudBottom: number): HomeView {
+export function computeHomeView(width: number, height: number, hudTop: number, hudBottom: number, size = PLATE): HomeView {
   const freeHeight = Math.max(height - hudTop - hudBottom, height * 0.3);
   const isPortrait = width < freeHeight;
   // Portrait looks more squarely at the grid, so the cells get as much width as possible.
@@ -34,10 +35,10 @@ export function computeHomeView(width: number, height: number, hudTop: number, h
 
   const [sinA, cosA, sinP, cosP] = [Math.sin(azimuth), Math.cos(azimuth), Math.sin(polar), Math.cos(polar)];
   const corners: { right: number; up: number; toward: number }[] = [];
-  for (const x of [0, GRID_SIZE]) {
+  for (const dx of [-size.width / 2, size.width / 2]) {
     for (const y of [0, FRAMED_HEIGHT]) {
-      for (const z of [0, GRID_SIZE]) {
-        const [dx, dy, dz] = [x - CAMERA_TARGET[0], y - CAMERA_TARGET[1], z - CAMERA_TARGET[2]];
+      for (const dz of [-size.depth / 2, size.depth / 2]) {
+        const dy = y - CAMERA_TARGET[1];
         const forward = dx * sinA + dz * cosA;
         corners.push({
           right: Math.abs(dx * cosA - dz * sinA),
@@ -59,7 +60,7 @@ export function computeHomeView(width: number, height: number, hudTop: number, h
   };
 
   let tooClose = Math.max(...corners.map((c) => c.toward)) + 0.1;
-  let distance = 400;
+  let distance = 1200;
   for (let i = 0; i < 40; i++) {
     const middle = (tooClose + distance) / 2;
     const { right, top, bottom } = project(middle);

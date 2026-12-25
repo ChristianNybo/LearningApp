@@ -215,6 +215,10 @@ body {
   animation: beckon 1.2s ease-in-out infinite;
 }
 
+.plot-free {
+  background-color: #fde68a;
+}
+
 @keyframes drop {
   from {
     opacity: 0;

@@ -1,8 +1,10 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Raycaster, Vector2, Vector3, type Mesh, type MeshBasicMaterial } from 'three';
+import { traitsOf } from '../blocks/catalog';
 import { turnTowards } from '../blocks/placed';
 import { useGameStore } from '../state/gameStore';
+import { GROUND_Y } from '../state/grid';
 import type { Coordinates, InteractionMode } from '../types';
 import { pickVoxel } from './pickVoxel';
 import { createTapTracker } from './tapTracker';
@@ -16,8 +18,13 @@ const ahead = new Vector3();
 
 function showAt(mesh: Mesh, { x, y, z }: Coordinates, mode: InteractionMode, scale: number, opacity: number) {
   mesh.visible = true;
-  mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
-  mesh.scale.setScalar(scale);
+  if (y === GROUND_Y) {
+    mesh.position.set(x + 0.5, 0.03, z + 0.5);
+    mesh.scale.set(scale, 0.04, scale);
+  } else {
+    mesh.position.set(x + 0.5, y + 0.5, z + 0.5);
+    mesh.scale.setScalar(scale);
+  }
   const material = mesh.material as MeshBasicMaterial;
   material.color.set(COLORS[mode]);
   material.opacity = opacity;
@@ -42,9 +49,13 @@ export function Interaction() {
     );
     camera.updateMatrixWorld();
     raycaster.setFromCamera(pointer, camera);
-    const { blocks, mode } = useGameStore.getState();
+    const { blocks, mode, selectedBlock } = useGameStore.getState();
     const pick = pickVoxel(raycaster.ray.origin, raycaster.ray.direction, blocks);
-    return (mode === 'build' ? pick?.place : pick?.block) ?? null;
+    if (mode === 'break') return pick?.block ?? null;
+    const place = pick?.place ?? null;
+    if (!traitsOf(selectedBlock).isTile) return place;
+    // Floor tiles go on the ground, so on top of a block there is nothing to cover.
+    return place?.y === 0 ? { ...place, y: GROUND_Y } : null;
   }).current;
 
   useEffect(() => {

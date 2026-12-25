@@ -61,6 +61,7 @@ test('damaged entries are skipped and the rest is kept', () => {
     selectedBlock: 'grass',
     settings: DEFAULT_SETTINGS,
     ownedPacks: [],
+    town: [],
   });
 });
 
@@ -127,6 +128,29 @@ test('turned blocks keep their direction, and impossible turns are skipped', () 
   const blocks = { '1,0,1': 'woodstairs:3', '2,0,1': 'redslope', '3,0,1': 'wood:1', '4,0,1': 'woodstairs:4', '5,0,1': 'woodstairs:' };
   const save = parseSave(JSON.stringify({ schemaVersion: 2, builds: [{ id: 1, blocks }] }));
   expect(save?.builds[0]?.blocks).toEqual({ '1,0,1': 'woodstairs:3', '2,0,1': 'redslope' });
+});
+
+test('floor tiles are only kept on the ground, and other blocks only above it', () => {
+  const blocks = { '1,-1,1': 'road', '2,0,1': 'road', '3,-1,1': 'wood', '4,-2,1': 'road', '16,-1,1': 'road' };
+  const save = parseSave(JSON.stringify({ schemaVersion: 2, builds: [{ id: 1, blocks }] }));
+  expect(save?.builds[0]?.blocks).toEqual({ '1,-1,1': 'road' });
+});
+
+test('the town is saved, without plots that make no sense', () => {
+  const storage = fakeStorage();
+  const store = useGameStore.getState();
+  store.placeBlock({ x: 1, y: 0, z: 1 });
+  store.startNewBuild();
+  store.swapPlots(1, 6);
+  saveGame(storage);
+  const { town } = useGameStore.getState();
+  expect(town.indexOf(2)).toBe(6);
+  reset();
+  loadGame(storage);
+  expect(useGameStore.getState().town).toEqual(town);
+  const builds = [{ id: 1, blocks: {} }, { id: 2, blocks: {} }];
+  const odd = { schemaVersion: 2, builds, town: [2, 2, 'x', 9, 1] };
+  expect(parseSave(JSON.stringify(odd))?.town).toEqual([2, null, null, null, 1]);
 });
 
 test('blocked storage does not break the game', () => {

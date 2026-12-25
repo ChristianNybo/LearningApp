@@ -54,3 +54,10 @@ test('taps go through the empty air above a slope', () => {
   expect(pickVoxel({ x: 40, y: 0.6, z: 5.9 }, west, world)?.block).toEqual({ x: 6, y: 0, z: 5 });
   expect(pickVoxel({ x: 40, y: 0.6, z: 5.1 }, west, world)?.block).toEqual({ x: 8, y: 0, z: 5 });
 });
+
+test('a floor tile can be removed, and built on', () => {
+  expect(pickVoxel({ x: 3.5, y: 30, z: 4.5 }, down, { '3,-1,4': 'road' })).toEqual({
+    block: { x: 3, y: -1, z: 4 },
+    place: { x: 3, y: 0, z: 4 },
+  });
+});

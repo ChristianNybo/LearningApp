@@ -1,9 +1,10 @@
 import { create } from 'zustand';
-import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode, Turn } from '../types';
+import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode, Town, Turn } from '../types';
 import { availableBlocks, PACKS, STARTER_BLOCKS, traitsOf, type PackId } from '../blocks/catalog';
 import { placed, turnOf, typeOf } from '../blocks/placed';
-import { fromKey, isInBounds, toKey } from './grid';
+import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
 import { DEFAULT_SETTINGS } from './settings';
+import { arrangeTown } from './town';
 
 export const STARTING_BLOCKS = 20;
 export const MAX_BUILDS = 30;
@@ -14,6 +15,7 @@ interface GameState {
   /** Every build. The entry for the open one is out of date, so read them with `currentBuilds`. */
   builds: Build[];
   currentBuildId: number;
+  town: Town;
   /** Single shared pool that every block type spends from. */
   inventory: number;
   mode: InteractionMode;
@@ -48,6 +50,10 @@ interface GameState {
   openBuild: (id: number) => void;
   /** Removes a build and returns its blocks to the pool. */
   deleteBuild: (id: number) => void;
+  /** Makes sure that every build has a plot. */
+  settleTown: () => void;
+  /** Lets two plots change places. Either can be empty. */
+  swapPlots: (a: number, b: number) => void;
 }
 
 /** All builds, with the open one as it looks right now. */
@@ -74,6 +80,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   blocks: {},
   builds: [{ id: 1, blocks: {} }],
   currentBuildId: 1,
+  town: [],
   inventory: STARTING_BLOCKS,
   mode: 'build',
   selectedBlock: 'grass',
@@ -90,17 +97,21 @@ export const useGameStore = create<GameState>()((set, get) => ({
   placeBlock: (at, facing = 0) => {
     const { lastTurnable, blocks, inventory, selectedBlock, emptyPoolNudges, settings } = get();
     const key = toKey(at);
-    if (!isInBounds(at) || blocks[key]) return false;
-    if (!settings.creativeMode && inventory <= 0) {
+    const { shape, isTile } = traitsOf(selectedBlock);
+    // A floor tile can be swapped for another kind, which costs nothing extra.
+    const isSwap = isTile === true && blocks[key] !== undefined && blocks[key] !== selectedBlock;
+    if (!(isTile ? isGroundCell(at) : isInBounds(at)) || (blocks[key] && !isSwap)) return false;
+    const isFree = settings.creativeMode || isSwap;
+    if (!isFree && inventory <= 0) {
       set({ emptyPoolNudges: emptyPoolNudges + 1 });
       return false;
     }
-    const isTurnable = traitsOf(selectedBlock).shape !== undefined;
+    const isTurnable = shape !== undefined;
     const last = turnableAt(blocks, lastTurnable);
     const turn = last && isNextTo(at, fromKey(lastTurnable!)) ? turnOf(last) : facing;
     set({
       blocks: { ...blocks, [key]: isTurnable ? placed(selectedBlock, turn) : selectedBlock },
-      inventory: settings.creativeMode ? inventory : inventory - 1,
+      inventory: isFree ? inventory : inventory - 1,
       lastTurnable: isTurnable ? key : lastTurnable,
     });
     return true;
@@ -153,13 +164,27 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   startNewBuild: () => {
+    const { town } = get();
     const builds = currentBuilds(get());
     const empty = builds.find(({ blocks }) => Object.keys(blocks).length === 0);
     if (empty) {
-      set({ builds, currentBuildId: empty.id, blocks: empty.blocks, lastTurnable: null });
+      set({
+        builds,
+        currentBuildId: empty.id,
+        blocks: empty.blocks,
+        town: arrangeTown(town, builds, empty.id),
+        lastTurnable: null,
+      });
     } else if (builds.length < MAX_BUILDS) {
       const build: Build = { id: nextId(builds), blocks: {} };
-      set({ builds: [...builds, build], currentBuildId: build.id, blocks: build.blocks, lastTurnable: null });
+      const all = [...builds, build];
+      set({
+        builds: all,
+        currentBuildId: build.id,
+        blocks: build.blocks,
+        town: arrangeTown(town, all, build.id),
+        lastTurnable: null,
+      });
     }
   },
 
@@ -170,7 +195,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   deleteBuild: (id) => {
-    const { inventory, settings, currentBuildId } = get();
+    const { inventory, settings, currentBuildId, town } = get();
     const builds = currentBuilds(get());
     const removed = builds.find((build) => build.id === id);
     if (!removed) return;
@@ -180,10 +205,18 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const refund = settings.creativeMode ? 0 : Object.keys(removed.blocks).length;
     set({
       builds: rest,
+      town: town.map((plot) => (plot === id ? null : plot)),
       currentBuildId: open.id,
       blocks: open.blocks,
       inventory: inventory + refund,
       lastTurnable: null,
     });
+  },
+
+  settleTown: () => set({ town: arrangeTown(get().town, currentBuilds(get()), get().currentBuildId) }),
+
+  swapPlots: (a, b) => {
+    const { town } = get();
+    set({ town: town.map((id, plot) => (plot === a ? (town[b] ?? null) : plot === b ? (town[a] ?? null) : id)) });
   },
 }));

@@ -92,3 +92,17 @@ export const TurnIcon = () => (
     <path d="M4 12a8 8 0 1 0 2.6-5.9L4 8.5M4 3.5v5h5" />
   </svg>
 );
+
+/** Arrows in all four directions. */
+export const MoveIcon = () => (
+  <svg {...props} className="size-7">
+    <path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3" />
+  </svg>
+);
+
+/** Two houses side by side. */
+export const TownIcon = () => (
+  <svg {...props} className="size-8">
+    <path d="M3 20v-8l4.5-4 4.5 4v8zM12 20h9V8l-4.5-4L12 8v4M6.5 20v-4h2v4M15.5 11h2M15.5 15h2" />
+  </svg>
+);

@@ -15,11 +15,12 @@ import {
 } from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { traitsOf } from '../blocks/catalog';
-import { paintFace } from '../blocks/faces';
+import { paintFace, paintRoad } from '../blocks/faces';
+import { roadLinks } from '../blocks/roads';
 import { turnOf, typeOf } from '../blocks/placed';
 import type { Shape } from '../blocks/shapes';
-import { fromKey } from '../state/grid';
-import { useGameStore } from '../state/gameStore';
+import { fromKey, GROUND_Y } from '../state/grid';
+import { useWorld } from '../state/world';
 import type { BlockType, Coordinates, Turn } from '../types';
 import { createShapeGeometry } from './shapeGeometry';
 
@@ -37,6 +38,8 @@ const shapes: Record<Shape, BufferGeometry> = {
   slope: createShapeGeometry('slope'),
   stairs: createShapeGeometry('stairs'),
 };
+/** Lies just above the ground, seen from the cell below it. */
+const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.512, 0);
 const matrix = new Matrix4();
 
 interface Look {
@@ -44,14 +47,29 @@ interface Look {
   material: Material | Material[];
 }
 
-function createLook(type: BlockType): Look {
+function toTexture(picture: HTMLCanvasElement) {
+  const map = new CanvasTexture(picture);
+  map.colorSpace = SRGBColorSpace;
+  map.anisotropy = 4;
+  return map;
+}
+
+/** What instances are drawn together: a type, or something flat with the sides where a road goes on. */
+interface Kind {
+  type: BlockType;
+  isFlat: boolean;
+  links: number;
+}
+
+function createLook({ type, isFlat, links }: Kind): Look {
+  if (isFlat) {
+    const map = toTexture(type === 'road' ? paintRoad(links) : paintFace(type, 'top'));
+    // The offset keeps it from flickering against the ground when seen from far away.
+    const offset = { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -4 };
+    return { geometry: flat, material: new MeshLambertMaterial({ map, ...offset }) };
+  }
   const { isPlant, isSeeThrough, isGlowing, shape } = traitsOf(type);
-  const texture = (face: 'side' | 'top') => {
-    const map = new CanvasTexture(paintFace(type, face));
-    map.colorSpace = SRGBColorSpace;
-    map.anisotropy = 4;
-    return map;
-  };
+  const texture = (face: 'side' | 'top') => toTexture(paintFace(type, face));
   if (isPlant) {
     return { geometry: plant, material: new MeshBasicMaterial({ map: texture('side'), alphaTest: 0.5, side: DoubleSide }) };
   }
@@ -67,16 +85,18 @@ function createLook(type: BlockType): Look {
 }
 
 /** Created the first time a block type is used, then kept. */
-const looks = new Map<BlockType, Look>();
-function lookOf(type: BlockType) {
-  if (!looks.has(type)) looks.set(type, createLook(type));
-  return looks.get(type)!;
+const looks = new Map<string, Look>();
+const nameOf = ({ type, isFlat, links }: Kind) => (isFlat ? `${type}/${links}` : type);
+function lookOf(kind: Kind) {
+  const name = nameOf(kind);
+  if (!looks.has(name)) looks.set(name, createLook(kind));
+  return looks.get(name)!;
 }
 
-function BlockInstances({ type, cells }: { type: BlockType; cells: Cell[] }) {
+function BlockInstances({ kind, cells }: { kind: Kind; cells: Cell[] }) {
   const mesh = useRef<InstancedMesh>(null);
   const invalidate = useThree((state) => state.invalidate);
-  const { geometry, material } = lookOf(type);
+  const { geometry, material } = lookOf(kind);
   // Grow in powers of two, so the GPU buffer is rarely reallocated.
   const capacity = 2 ** Math.ceil(Math.log2(Math.max(cells.length, 32)));
 
@@ -103,16 +123,20 @@ function BlockInstances({ type, cells }: { type: BlockType; cells: Cell[] }) {
 }
 
 export function Blocks() {
-  const blocks = useGameStore((state) => state.blocks);
-  const cellsByType = useMemo(() => {
-    const groups = new Map<BlockType, Cell[]>();
+  const { blocks } = useWorld();
+  const groups = useMemo(() => {
+    const found = new Map<string, { kind: Kind; cells: Cell[] }>();
     for (const [key, block] of Object.entries(blocks)) {
+      const cell = fromKey(key);
       const type = typeOf(block);
-      if (!groups.has(type)) groups.set(type, []);
-      groups.get(type)!.push({ ...fromKey(key), turn: turnOf(block) });
+      const isFlat = cell.y === GROUND_Y;
+      const kind = { type, isFlat, links: type === 'road' ? roadLinks(blocks, cell.x, cell.z) : 0 };
+      const name = nameOf(kind);
+      if (!found.has(name)) found.set(name, { kind, cells: [] });
+      found.get(name)!.cells.push({ ...cell, turn: turnOf(block) });
     }
-    return groups;
+    return found;
   }, [blocks]);
 
-  return [...cellsByType].map(([type, cells]) => <BlockInstances key={type} type={type} cells={cells} />);
+  return [...groups].map(([name, group]) => <BlockInstances key={name} {...group} />);
 }

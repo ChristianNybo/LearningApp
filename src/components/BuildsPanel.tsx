@@ -4,7 +4,7 @@ import { useStrings } from '../i18n';
 import { speech } from '../services/speech';
 import { currentBuilds, MAX_BUILDS, useGameStore } from '../state/gameStore';
 import { useViewStore } from '../state/viewStore';
-import { PlusIcon } from './icons';
+import { PlusIcon, TownIcon } from './icons';
 import { Panel } from './Panel';
 
 /** Picture menu for opening another build or starting a new one. Nothing here can delete anything. */
@@ -12,7 +12,15 @@ export function BuildsPanel({ onClose }: { onClose: () => void }) {
   const strings = useStrings();
   const state = useGameStore();
   const requestHome = useViewStore((view) => view.requestHome);
+  const setTown = useViewStore((view) => view.setTown);
   const builds = currentBuilds(state);
+  const hasTown = builds.filter(({ blocks }) => Object.keys(blocks).length > 0).length > 1;
+
+  const visitTown = () => {
+    state.settleTown();
+    setTown(true);
+    onClose();
+  };
 
   useEffect(() => {
     void speech.speak(strings.builds.spoken, strings.locale);
@@ -21,12 +29,23 @@ export function BuildsPanel({ onClose }: { onClose: () => void }) {
 
   const go = (change: () => void) => {
     change();
+    setTown(false);
     requestHome();
     onClose();
   };
 
   return (
     <Panel title={strings.builds.title} closeLabel={strings.close} onClose={onClose}>
+      {hasTown && (
+        <button
+          type="button"
+          onClick={visitTown}
+          className="flex h-16 shrink-0 items-center justify-center gap-3 rounded-2xl bg-sky-700 text-2xl font-extrabold text-white active:scale-95"
+        >
+          <TownIcon />
+          {strings.town.title}
+        </button>
+      )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {builds.length < MAX_BUILDS && (
           <button
