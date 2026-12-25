@@ -35,7 +35,7 @@ export function allSentences(strings: Strings): Map<string, string> {
     strings.town.spoken,
     strings.town.moveSpoken,
     ...BLOCK_TYPES.filter((type) => traitsOf(type).isAnimal).map((type) => strings.animalName(strings.blocks[type])),
-    ...PACKS.flatMap(({ id, price }) => [shop.offer(shop.packs[id], price), shop.bought(shop.packs[id])]),
+    ...PACKS.flatMap(({ id, price }) => [shop.offer(shop.packs[id], price), shop.bought(shop.several[id] ?? shop.packs[id])]),
     ...range(1, highestPrice).flatMap((count) => PACKS.map(({ id }) => shop.missing(shop.packs[id], count))),
     // Smallest numbers first, so that only the hardest sums are missing if recording stops early.
     ...range(2, MAX_NUMBER).flatMap((total) =>

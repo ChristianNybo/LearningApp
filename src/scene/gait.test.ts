@@ -22,7 +22,8 @@ test('some foot always touches the ground, and none goes through it', () => {
     for (const stride of strides) {
       const { legs, lift } = gaitOf(animal, stride, 1);
       const heights = animal.legs.map((leg, i) => lowestPoint(leg, legs[i]!) + lift);
-      expect(Math.min(...heights), type).toBeCloseTo(0, 6);
+      if (animal.gait.kind === 'hop') expect(Math.min(...heights), type).toBeGreaterThan(-1e-6);
+      else expect(Math.min(...heights), type).toBeCloseTo(0, 6);
     }
   }
 });

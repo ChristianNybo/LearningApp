@@ -49,7 +49,7 @@ test('damaged entries are skipped and the rest is kept', () => {
   const save = parseSave(
     JSON.stringify({
       schemaVersion: 1,
-      blocks: { '1,0,1': 'wood', '99,0,1': 'wood', '1,0': 'wood', 'a,b,c': 'wood', '1.5,0,1': 'wood', '2,0,1': 'lava' },
+      blocks: { '1,0,1': 'wood', '99,0,1': 'wood', '1,0': 'wood', 'a,b,c': 'wood', '1.5,0,1': 'wood', '2,0,1': 'plutonium' },
       inventory: -4,
     }),
   );
@@ -151,6 +151,14 @@ test('the town is saved, without plots that make no sense', () => {
   const builds = [{ id: 1, blocks: {} }, { id: 2, blocks: {} }];
   const odd = { schemaVersion: 2, builds, town: [2, 2, 'x', 9, 1] };
   expect(parseSave(JSON.stringify(odd))?.town).toEqual([2, null, null, null, 1]);
+});
+
+test('the first pack of animals has to be bought again, but animals that are placed stay', () => {
+  const blocks = { '1,0,1': 'elephant:1', '6,0,6': 'pig' };
+  const old = { schemaVersion: 2, builds: [{ id: 1, blocks }], inventory: 9, selectedBlock: 'lion', ownedPacks: ['zoo', 'animals'] };
+  const save = parseSave(JSON.stringify(old));
+  expect(save?.builds[0]?.blocks).toEqual(blocks);
+  expect(save).toMatchObject({ ownedPacks: ['zoo'], selectedBlock: 'grass', inventory: 9 });
 });
 
 test('blocked storage does not break the game', () => {

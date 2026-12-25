@@ -11,6 +11,9 @@ export const BLOCK_TYPES = [
   ...(['woodfence', 'whitefence', 'hedge', 'gate'] as const),
   ...(['bars', 'bardoor', 'rock', 'hay', 'sand', 'snow', 'jungle', 'pawsign'] as const),
   ...(['elephant', 'giraffe', 'lion', 'zebra', 'monkey', 'penguin', 'cow', 'pig'] as const),
+  ...(['rabbit', 'cat', 'chicken', 'sheep', 'crocodile', 'bear'] as const),
+  ...(['ice', 'snowblock', 'mud', 'moss', 'sandstone', 'lava', 'cactus', 'mushroom'] as const),
+  ...(['copper', 'silver', 'solidgold'] as const),
   ...(['woodstairs', 'stonestairs', 'roofslope', 'redslope'] as const),
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];

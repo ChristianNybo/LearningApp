@@ -44,7 +44,7 @@ test('everything the shop can say is on the recording list', () => {
   for (const { id, price } of PACKS) {
     const name = shop.packs[id];
     for (let count = 1; count <= price; count++) expect(unknown(shop.missing(name, count))).toEqual([]);
-    expect(unknown(`${shop.offer(name, price)} ${shop.bought(name)}`)).toEqual([]);
+    expect(unknown(`${shop.offer(name, price)} ${shop.bought(shop.several[id] ?? name)}`)).toEqual([]);
   }
 });
 

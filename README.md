@@ -66,6 +66,10 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] A tile lies flat on the ground and costs one block. Another kind of tile replaces it for free, and *Fjern* gives the block back.
 - [ ] Roads join up by themselves, and blocks can stand on tiles.
 
+**Shop**
+- [ ] The shop has three parts: blocks, animals and metal. Large animals and metals are sold one by one, and each kind shares one tab in the block bar.
+- [ ] The first pack of animals is no longer sold or owned, but animals that were placed are still there.
+
 **Fences, zoo and animals**
 - [ ] Fences join each other and walls, and gates turn to fit. Only gates can be walked through.
 - [ ] Animals look at the child when placed, *Drej* turns them, and large ones need the room they fill.

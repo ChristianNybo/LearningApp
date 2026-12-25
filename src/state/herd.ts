@@ -6,7 +6,7 @@ import { fromKey, GRID_SIZE, MAX_HEIGHT, toKey } from './grid';
 
 const STEP_MS = 1100;
 /** Heavy, tall and short-legged animals take their time. */
-const SLOW_STEPS: Partial<Record<BlockType, number>> = { elephant: 1500, giraffe: 1400, penguin: 1700 };
+const SLOW_STEPS: Partial<Record<BlockType, number>> = { elephant: 1500, giraffe: 1400, bear: 1400, crocodile: 1600, penguin: 1700 };
 const TURN_MS = 800;
 const FALL_MS = 250;
 /** Time to stand still after being placed, turned or greeted, so the child can keep up. */

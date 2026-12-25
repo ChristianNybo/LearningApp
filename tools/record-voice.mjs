@@ -22,9 +22,10 @@ const INDEX_FILE = 'src/voice/da-DK.json';
 const PACK_FILE = 'src/voice/da-DK.bin';
 
 const ONES = 'nul et to tre fire fem seks syv otte ni ti elleve tolv tretten fjorten femten seksten sytten atten nitten'.split(' ');
+const TENS = 'tyve tredive fyrre halvtreds tres halvfjerds firs halvfems'.split(' ');
 const numberWord = (n) => {
   if (n < 20) return ONES[n];
-  const tens = n < 30 ? 'tyve' : 'tredive';
+  const tens = TENS[Math.floor(n / 10) - 2];
   return n % 10 === 0 ? tens : `${n % 10 === 1 ? 'en' : ONES[n % 10]}og${tens}`;
 };
 

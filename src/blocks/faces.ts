@@ -446,6 +446,134 @@ const jungle: Painter = (ctx) => {
   }
 };
 
+const ice: Painter = (ctx) => {
+  ctx.clearRect(0, 0, S, S);
+  fill(ctx, 'rgba(150,212,245,0.78)');
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 3;
+  for (const line of [[[8, 14], [24, 26], [20, 44]], [[24, 26], [46, 20]], [[40, 56], [56, 38]]] as const) {
+    ctx.beginPath();
+    for (const [x, y] of line) ctx.lineTo(x, y);
+    ctx.stroke();
+  }
+  rim(ctx, 'rgba(255,255,255,0.8)');
+};
+
+const snowSide: Painter = (ctx) => {
+  fill(ctx, '#eef5fd');
+  speckle(ctx, '#d5e3f3', 12, 16);
+  rim(ctx, 'rgba(90,130,180,0.25)');
+};
+
+const mud: Painter = (ctx) => {
+  fill(ctx, '#6b4a32');
+  speckle(ctx, '#573a26', 14);
+  for (const [x, y, radius] of [[18, 20, 8], [44, 38, 10], [20, 50, 6]] as const) {
+    ctx.fillStyle = '#7f5b40';
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  rim(ctx, 'rgba(0,0,0,0.15)');
+};
+
+const moss: Painter = (ctx) => {
+  fill(ctx, '#7f8a7a');
+  for (let i = 0; i < 22; i++) {
+    ctx.fillStyle = i % 2 ? '#5c9a3c' : '#77b34e';
+    ctx.beginPath();
+    ctx.arc((i * 27 + 5) % S, (i * 41 + 9) % S, 6 + (i % 3) * 2, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  rim(ctx, 'rgba(0,0,0,0.15)');
+};
+
+const sandstone: Painter = (ctx) => {
+  fill(ctx, '#e3c283');
+  for (const [y, height, color] of [[8, 6, '#d3ad69'], [24, 10, '#edd29b'], [42, 5, '#cfa662'], [54, 6, '#ecd097']] as const) {
+    ctx.fillStyle = color;
+    ctx.fillRect(0, y, S, height);
+  }
+  rim(ctx);
+};
+
+const lava: Painter = (ctx) => {
+  fill(ctx, '#ff6a13');
+  for (const [x, y, radius, color] of [[16, 18, 12, '#ffb52e'], [48, 44, 14, '#ffb52e'], [16, 18, 6, '#ffe66b'], [48, 44, 7, '#ffe66b']] as const) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#7a2412';
+  for (const [x, y, w, h] of [[36, 6, 18, 9], [4, 40, 18, 10], [28, 27, 10, 6]] as const) ctx.fillRect(x, y, w, h);
+};
+
+const cactusSide: Painter = (ctx) => {
+  fill(ctx, '#3f9b4b');
+  for (let x = 4; x < S; x += 16) {
+    ctx.fillStyle = '#2f7f3b';
+    ctx.fillRect(x, 0, 5, S);
+    ctx.fillStyle = '#f6f3d0';
+    for (let y = 6 + (x % 3) * 4; y < S; y += 18) ctx.fillRect(x + 1, y, 3, 6);
+  }
+  rim(ctx, 'rgba(0,0,0,0.18)');
+};
+
+const cactusTop: Painter = (ctx) => {
+  fill(ctx, '#58b562');
+  ctx.fillStyle = '#ff6fa8';
+  for (const [x, y] of [[32, 20], [44, 32], [32, 44], [20, 32]] as const) {
+    ctx.beginPath();
+    ctx.arc(x, y, 8, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffd94a';
+  ctx.fillRect(27, 27, 10, 10);
+  rim(ctx, 'rgba(0,0,0,0.18)');
+};
+
+const mushroom: Painter = (ctx) => {
+  ctx.clearRect(0, 0, S, S);
+  ctx.fillStyle = '#f5ead2';
+  ctx.fillRect(26, 34, 12, 30);
+  ctx.fillStyle = '#e0342f';
+  ctx.beginPath();
+  ctx.arc(32, 36, 22, Math.PI, 0);
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  for (const [x, y, radius] of [[32, 21, 4], [20, 30, 4], [44, 30, 4]] as const) {
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+};
+
+/** Polished metal: a raised plate with a broad band of light across it. */
+const metal =
+  (dark: string, base: string, light: string, sparkles = 0): Painter =>
+  (ctx) => {
+    fill(ctx, dark);
+    const shine = ctx.createLinearGradient(0, 0, S, S);
+    for (const [at, color] of [[0, light], [0.3, base], [0.45, '#ffffff'], [0.55, light], [0.75, base], [1, dark]] as const) {
+      shine.addColorStop(at, color);
+    }
+    ctx.fillStyle = shine;
+    ctx.fillRect(5, 5, S - 10, S - 10);
+    ctx.strokeStyle = light;
+    ctx.lineWidth = 2;
+    ctx.strokeRect(9, 9, S - 18, S - 18);
+    ctx.fillStyle = '#ffffff';
+    for (const [x, y, size] of ([[17, 45, 8], [46, 17, 9], [47, 47, 6]] as const).slice(0, sparkles)) {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const reach = i % 2 ? size / 4 : size;
+        ctx.lineTo(x + Math.cos((i * Math.PI) / 4) * reach, y + Math.sin((i * Math.PI) / 4) * reach);
+      }
+      ctx.fill();
+    }
+  };
+
 /** Models have no pictures of their own. This is only used if one is asked for by mistake. */
 const plain: Painter = (ctx) => fill(ctx, '#9aa5b1');
 
@@ -460,6 +588,17 @@ const PAINTERS: Partial<Record<BlockType, { side: Painter; top: Painter }>> = {
   pavement: both(pavement),
   woodfloor: both(woodFloor),
   checkerfloor: both(checkers),
+  ice: both(ice),
+  snowblock: { side: snowSide, top: snow },
+  mud: both(mud),
+  moss: both(moss),
+  sandstone: both(sandstone),
+  lava: both(lava),
+  cactus: { side: cactusSide, top: cactusTop },
+  mushroom: both(mushroom),
+  copper: both(metal('#8a4320', '#c8693a', '#f0a477')),
+  silver: both(metal('#7d8894', '#b4bec8', '#e6edf3')),
+  solidgold: both(metal('#c98a06', '#ffc21a', '#ffe888', 3)),
   rock: both(rock),
   hay: both(haySide),
   sand: both(sand),

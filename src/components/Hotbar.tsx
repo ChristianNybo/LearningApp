@@ -19,6 +19,12 @@ export function Hotbar({ onOpenShop }: { onOpenShop: () => void }) {
   // The open tab is always the one with the chosen block, so the child sees what a tap will place.
   const open = groups.find(({ blocks }) => blocks.includes(selected)) ?? groups[0]!;
 
+  const { packs, shelves } = strings.shop;
+  const tabName = (id: (typeof groups)[number]['id']) => {
+    if (id === 'starter') return strings.starterBlocks;
+    return id === 'animals' || id === 'metals' ? shelves[id] : packs[id];
+  };
+
   const lastUsed = useRef<Record<string, BlockType>>({});
   useEffect(() => {
     lastUsed.current[open.id] = selected;
@@ -33,7 +39,7 @@ export function Hotbar({ onOpenShop }: { onOpenShop: () => void }) {
               key={id}
               type="button"
               data-item={id}
-              aria-label={id === 'starter' ? strings.starterBlocks : strings.shop.packs[id]}
+              aria-label={tabName(id)}
               aria-pressed={id === open.id}
               onClick={() => selectBlock(lastUsed.current[id] ?? blocks[0]!)}
               className={`grid h-11 min-w-12 flex-1 place-items-center rounded-xl border-b-4 ${id === open.id ? 'border-green-700 bg-white' : 'border-transparent'}`}

@@ -2,6 +2,7 @@ import type { Animal, Leg } from '../blocks/models';
 
 /** How far and high a penguin's feet go, in blocks. */
 const WADDLE = { roll: 0.17, twist: 0.14, raise: 0.09, reach: 0.08 };
+const HOP = { height: 0.26, stretch: 0.7 };
 const ARM_SWING = 0.55;
 const FLIPPER_SPREAD = 0.5;
 
@@ -54,6 +55,17 @@ export function gaitOf({ legs, arms = [], gait }: Animal, stride: number, pace: 
       lift: 0,
       roll: WADDLE.roll * rock,
       twist: WADDLE.twist * rock,
+    };
+  }
+  if (gait.kind === 'hop') {
+    // Off the ground between two landings, with the hind legs stretched back and the front legs forward.
+    const air = Math.abs(Math.sin(phase / 2)) * pace * effort;
+    return {
+      legs: legs.map((_, i) => ({ angle: (i < 2 ? 1 : -1) * HOP.stretch * air, raise: 0, reach: 0 })),
+      arms: [],
+      lift: HOP.height * air,
+      roll: 0,
+      twist: 0,
     };
   }
   const poses = legs.map((leg) => {
