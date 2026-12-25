@@ -93,9 +93,17 @@ export const enUS: Strings = {
     silver: 'Silver',
     solidgold: 'Real gold',
     woodstairs: 'Wooden stairs',
+    woodstairsouter: 'Wooden stairs, outer corner',
+    woodstairsinner: 'Wooden stairs, inner corner',
     stonestairs: 'Stone stairs',
+    stonestairsouter: 'Stone stairs, outer corner',
+    stonestairsinner: 'Stone stairs, inner corner',
     roofslope: 'Sloped roof',
+    roofslopeouter: 'Sloped roof, outer corner',
+    roofslopeinner: 'Sloped roof, inner corner',
     redslope: 'Red sloped roof',
+    redslopeouter: 'Red sloped roof, outer corner',
+    redslopeinner: 'Red sloped roof, inner corner',
   },
 
   // Shop

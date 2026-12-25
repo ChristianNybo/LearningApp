@@ -1,5 +1,6 @@
 import { traitsOf } from '../blocks/catalog';
 import { placed, turnOf, typeOf } from '../blocks/placed';
+import { isCorner, walkHeight, type Shape } from '../blocks/shapes';
 import { cellsOf, occupantOf } from '../blocks/space';
 import type { BlockMap, BlockType, Coordinates, Turn } from '../types';
 import { fromKey, isInBounds, toKey } from './grid';
@@ -33,6 +34,46 @@ export function findSpot(blocks: BlockMap, type: BlockType, wanted: Turn, at: Co
     if (spot) return { at: spot, turn };
   }
   return null;
+}
+
+const isNextTo = (a: Coordinates, b: Coordinates) =>
+  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z)) === 1;
+
+/** The four neighbours, with two places on the edge they share, seen from this cell. */
+const EDGES = [
+  { x: 0, z: -1, places: [[0, 0], [1, 0]] },
+  { x: -1, z: 0, places: [[0, 0], [0, 1]] },
+  { x: 0, z: 1, places: [[0, 1], [1, 1]] },
+  { x: 1, z: 0, places: [[1, 0], [1, 1]] },
+] as const;
+
+/**
+ * The direction for a new piece of stairs or roof. Beside a corner, and for corners themselves, it is
+ * the one where most edges meet at the same height. Otherwise it follows the piece placed last, if that
+ * is beside it, or rises the way the child looks.
+ */
+export function turnToFit(blocks: BlockMap, shape: Shape, at: Coordinates, lastKey: string | null, facing: Turn): Turn {
+  const shapeOf = (key: string) => {
+    const block = blocks[key];
+    const other = block && traitsOf(typeOf(block)).shape;
+    return other ? { shape: other, turn: turnOf(block) } : null;
+  };
+  const last = lastKey !== null && isNextTo(at, fromKey(lastKey)) ? shapeOf(lastKey) : null;
+  const wanted = last && isCorner(last.shape) === isCorner(shape) ? last.turn : facing;
+
+  const neighbours = EDGES.flatMap(({ x, z, places }) => {
+    const other = shapeOf(toKey({ x: at.x + x, y: at.y, z: at.z + z }));
+    return other ? [{ ...other, x, z, places }] : [];
+  });
+  if (!isCorner(shape) && !neighbours.some((other) => isCorner(other.shape))) return wanted;
+
+  const fitOf = (turn: Turn) =>
+    neighbours.filter((other) =>
+      other.places.every(
+        ([x, z]) => walkHeight(shape, turn, x, z) === walkHeight(other.shape, other.turn, x - other.x, z - other.z),
+      ),
+    ).length;
+  return [1, 2, 3].map((more) => ((wanted + more) % 4) as Turn).reduce((best, turn) => (fitOf(turn) > fitOf(best) ? turn : best), wanted);
 }
 
 /** Puts a block that is already placed back in another direction, or lets it drop. Null if that changes nothing. */

@@ -64,6 +64,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 **Stairs and sloped roofs**
 - [ ] A new piece rises away from the child, and lines up with the last one when it is placed beside it.
 - [ ] The purple *Drej* button turns the last piece. It only shows while stairs or a roof are chosen.
+- [ ] Corner pieces turn to fit the pieces beside them. A sloped roof can be laid all the way round a house without pressing *Drej*.
 - [ ] In walking mode, stairs and roofs are walked up and down smoothly.
 
 **Roads and floors**

@@ -19,7 +19,7 @@ import { paintFace, paintRoad } from '../blocks/faces';
 import { linksOf } from '../blocks/links';
 import { modelOf } from '../blocks/models';
 import { turnOf, typeOf } from '../blocks/placed';
-import type { Shape } from '../blocks/shapes';
+import { SHAPES, type Shape } from '../blocks/shapes';
 import { fromKey, GROUND_Y } from '../state/grid';
 import { useGameStore } from '../state/gameStore';
 import { herd } from '../state/herd';
@@ -40,10 +40,7 @@ const plant = mergeGeometries([
   new PlaneGeometry(1, 1).rotateY(Math.PI / 4),
   new PlaneGeometry(1, 1).rotateY(-Math.PI / 4),
 ]);
-const shapes: Record<Shape, BufferGeometry> = {
-  slope: createShapeGeometry('slope'),
-  stairs: createShapeGeometry('stairs'),
-};
+const shapes = Object.fromEntries(SHAPES.map((shape) => [shape, createShapeGeometry(shape)])) as Record<Shape, BufferGeometry>;
 /** Lies just above the ground, seen from the cell below it. */
 const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.512, 0);
 const matrix = new Matrix4();

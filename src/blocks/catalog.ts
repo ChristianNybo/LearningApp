@@ -29,7 +29,16 @@ export interface Pack {
 export const PACKS: readonly Pack[] = [
   { id: 'colors', shelf: 'blocks', price: 8, blocks: ['red', 'yellow', 'blue', 'pink'] },
   { id: 'garden', shelf: 'blocks', price: 16, blocks: ['flower', 'leaves', 'log', 'water'] },
-  { id: 'roofs', shelf: 'blocks', price: 16, blocks: ['woodstairs', 'stonestairs', 'roofslope', 'redslope'] },
+  {
+    id: 'roofs',
+    shelf: 'blocks',
+    price: 16,
+    blocks: [
+      ...(['woodstairs', 'woodstairsouter', 'woodstairsinner', 'stonestairs'] as const),
+      ...(['stonestairsouter', 'stonestairsinner', 'roofslope', 'roofslopeouter'] as const),
+      ...(['roofslopeinner', 'redslope', 'redslopeouter', 'redslopeinner'] as const),
+    ],
+  },
   { id: 'floors', shelf: 'blocks', price: 16, blocks: ['road', 'pavement', 'woodfloor', 'checkerfloor'] },
   { id: 'fences', shelf: 'blocks', price: 16, blocks: ['woodfence', 'whitefence', 'hedge', 'gate'] },
   { id: 'castle', shelf: 'blocks', price: 24, blocks: ['stone', 'gold', 'banner', 'bookshelf'] },
@@ -138,6 +147,14 @@ const TRAITS: Partial<Record<BlockType, Traits>> = {
   stonestairs: { shape: 'stairs' },
   roofslope: { shape: 'slope' },
   redslope: { shape: 'slope' },
+  woodstairsouter: { shape: 'stairsouter' },
+  woodstairsinner: { shape: 'stairsinner' },
+  stonestairsouter: { shape: 'stairsouter' },
+  stonestairsinner: { shape: 'stairsinner' },
+  roofslopeouter: { shape: 'slopeouter' },
+  roofslopeinner: { shape: 'slopeinner' },
+  redslopeouter: { shape: 'slopeouter' },
+  redslopeinner: { shape: 'slopeinner' },
 };
 
 export const traitsOf = (type: BlockType): Traits => TRAITS[type] ?? {};

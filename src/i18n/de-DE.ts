@@ -93,9 +93,17 @@ export const deDE: Strings = {
     silver: 'Silber',
     solidgold: 'Echtes Gold',
     woodstairs: 'Holztreppe',
+    woodstairsouter: 'Holztreppe, Außenecke',
+    woodstairsinner: 'Holztreppe, Innenecke',
     stonestairs: 'Steintreppe',
+    stonestairsouter: 'Steintreppe, Außenecke',
+    stonestairsinner: 'Steintreppe, Innenecke',
     roofslope: 'Schräges Dach',
+    roofslopeouter: 'Schräges Dach, Außenecke',
+    roofslopeinner: 'Schräges Dach, Innenecke',
     redslope: 'Rotes schräges Dach',
+    redslopeouter: 'Rotes schräges Dach, Außenecke',
+    redslopeinner: 'Rotes schräges Dach, Innenecke',
   },
 
   // Shop

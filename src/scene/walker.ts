@@ -42,7 +42,7 @@ function topOf(blocks: BlockMap, [cx, cz]: Column, y: number, x: number, z: numb
   if (!shape) return y + 1;
   // Next to the block, its nearest edge counts.
   const inside = (n: number) => Math.min(1, Math.max(0, n));
-  return y + walkHeight(turnOf(block), inside(x - cx), inside(z - cz));
+  return y + walkHeight(shape, turnOf(block), inside(x - cx), inside(z - cz));
 }
 
 type Column = [x: number, z: number];

@@ -1,6 +1,9 @@
 import { BufferGeometry, Float32BufferAttribute } from 'three';
 import { facesOf, normalOf, type Point3, type Shape } from '../blocks/shapes';
 
+/** The triangles of a face, counterclockwise as seen from outside. */
+const TRIANGLES = { topLeft: 'cdb', topRight: 'acd', bottomLeft: 'adb', bottomRight: 'acb', none: 'acdadb' };
+
 /** Builds the 3D shape, centred like a cube. Material 0 is the side picture and 1 is the top picture. */
 export function createShapeGeometry(shape: Shape): BufferGeometry {
   const positions: number[] = [];
@@ -17,8 +20,7 @@ export function createShapeGeometry(shape: Shape): BufferGeometry {
       c: { at: c, uv: [left, 1 - bottom] },
       d: { at: d, uv: [right, 1 - bottom] },
     };
-    // Counterclockwise as seen from outside.
-    const order = without === 'topLeft' ? 'cdb' : without === 'topRight' ? 'acd' : 'acdadb';
+    const order = TRIANGLES[without ?? 'none'];
     const normal = normalOf(face);
     const length = Math.hypot(...normal);
     geometry.addGroup(positions.length / 3, order.length, face.image === 'side' ? 0 : 1);

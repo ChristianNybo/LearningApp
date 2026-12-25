@@ -91,9 +91,17 @@ export const daDK = {
     silver: 'Sølv',
     solidgold: 'Ægte guld',
     woodstairs: 'Trætrappe',
+    woodstairsouter: 'Trætrappe, udvendigt hjørne',
+    woodstairsinner: 'Trætrappe, indvendigt hjørne',
     stonestairs: 'Stentrappe',
+    stonestairsouter: 'Stentrappe, udvendigt hjørne',
+    stonestairsinner: 'Stentrappe, indvendigt hjørne',
     roofslope: 'Skråt tag',
+    roofslopeouter: 'Skråt tag, udvendigt hjørne',
+    roofslopeinner: 'Skråt tag, indvendigt hjørne',
     redslope: 'Rødt skråt tag',
+    redslopeouter: 'Rødt skråt tag, udvendigt hjørne',
+    redslopeinner: 'Rødt skråt tag, indvendigt hjørne',
   },
 
   // Shop

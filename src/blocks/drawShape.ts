@@ -43,8 +43,8 @@ export function drawShape(
     ctx.beginPath();
     if (face.without !== 'topLeft') ctx.lineTo(0, 0);
     if (face.without !== 'topRight') ctx.lineTo(width, 0);
-    ctx.lineTo(width, height);
-    ctx.lineTo(0, height);
+    if (face.without !== 'bottomRight') ctx.lineTo(width, height);
+    if (face.without !== 'bottomLeft') ctx.lineTo(0, height);
     ctx.clip();
     ctx.drawImage(imageOf(type, face.image), left, top, width, height, 0, 0, width, height);
     const [nx, ny] = normalOf(face);

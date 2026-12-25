@@ -143,6 +143,40 @@ test('a roof piece lines up with the last one beside it, but not with one far aw
   expect(store().blocks).toEqual({ '3,0,3': 'roofslope:1', '3,0,4': 'roofslope:1', '9,0,4': 'roofslope:3' });
 });
 
+test('a roof can be laid all the way round a house without turning anything', () => {
+  store().updateSettings({ creativeMode: true });
+  const lay = (type: BlockType, x: number, z: number) => {
+    store().selectBlock(type);
+    store().placeBlock({ x, y: 0, z }, 0);
+  };
+  // Round the outside of a square, always looking the same way.
+  for (const x of [4, 5, 6]) lay('roofslope', x, 8);
+  lay('roofslopeouter', 7, 8);
+  for (const z of [7, 6, 5]) lay('roofslope', 7, z);
+  lay('roofslopeouter', 7, 4);
+  for (const x of [6, 5, 4]) lay('roofslope', x, 4);
+  lay('roofslopeouter', 3, 4);
+  for (const z of [5, 6, 7]) lay('roofslope', 3, z);
+  lay('roofslopeouter', 3, 8);
+  const { blocks } = store();
+  expect(['5,0,8', '7,0,6', '5,0,4', '3,0,6'].map((key) => blocks[key])).toEqual(['roofslope', 'roofslope:1', 'roofslope:2', 'roofslope:3']);
+  expect(['7,0,8', '7,0,4', '3,0,4', '3,0,8'].map((key) => blocks[key])).toEqual(
+    ['roofslopeouter', 'roofslopeouter:1', 'roofslopeouter:2', 'roofslopeouter:3'],
+  );
+});
+
+test('an inner corner joins two sides of stairs, and can still be turned by hand', () => {
+  store().selectBlock('woodstairs');
+  store().placeBlock({ x: 5, y: 0, z: 5 }, 0);
+  store().placeBlock({ x: 4, y: 0, z: 6 }, 1);
+  store().turnLast();
+  store().selectBlock('woodstairsinner');
+  store().placeBlock({ x: 4, y: 0, z: 5 }, 2);
+  expect(store().blocks).toEqual({ '5,0,5': 'woodstairs', '4,0,6': 'woodstairs:1', '4,0,5': 'woodstairsinner' });
+  store().turnLast();
+  expect(store().blocks['4,0,5']).toBe('woodstairsinner:1');
+});
+
 test('ordinary blocks have no direction, and turning needs something to turn', () => {
   store().selectBlock('wood');
   store().placeBlock({ x: 3, y: 0, z: 3 }, 2);

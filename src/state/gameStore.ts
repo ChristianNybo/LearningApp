@@ -2,10 +2,10 @@ import { create } from 'zustand';
 import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode, Town, Turn } from '../types';
 import { availableBlocks, PACKS, STARTER_BLOCKS, isTurnable, traitsOf, type PackId } from '../blocks/catalog';
 import { occupantOf } from '../blocks/space';
-import { placed, turnOf, typeOf } from '../blocks/placed';
+import { placed, typeOf } from '../blocks/placed';
 import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
 import { herd } from './herd';
-import { dropOnto, findSpot, turned } from './placement';
+import { dropOnto, findSpot, turned, turnToFit } from './placement';
 import { DEFAULT_SETTINGS } from './settings';
 import { arrangeTown } from './town';
 
@@ -75,9 +75,6 @@ export function turnableAt(blocks: BlockMap, key: string | null) {
 }
 
 /** Also diagonally, so that a staircase keeps its direction. */
-const isNextTo = (a: Coordinates, b: Coordinates) =>
-  Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y), Math.abs(a.z - b.z)) === 1;
-
 const nextId = (builds: Build[]) => Math.max(0, ...builds.map(({ id }) => id)) + 1;
 
 export const useGameStore = create<GameState>()((set, get) => ({
@@ -112,8 +109,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       set({ emptyPoolNudges: emptyPoolNudges + 1 });
       return false;
     }
-    const last = turnableAt(blocks, lastTurnable);
-    const wanted = shape && last && isNextTo(at, fromKey(lastTurnable!)) ? turnOf(last) : facing;
+    const wanted = shape ? turnToFit(blocks, shape, at, lastTurnable, facing) : facing;
     const found = isTile ? { at, turn: wanted } : findSpot(now, selectedBlock, wanted, at);
     if (!found) return false;
     const spot = toKey(found.at);
