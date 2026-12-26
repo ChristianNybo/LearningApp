@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Spherical, Vector3, type PerspectiveCamera } from 'three';
 import { useViewStore } from '../state/viewStore';
+import { useGameStore } from '../state/gameStore';
 import { useWorld } from '../state/world';
 import { CAMERA_FOV, CAMERA_TARGET, computeHomeView } from './framing';
 import { fly, readPose, setLens, type PoseFlight } from './pose';
@@ -20,6 +21,13 @@ function moveCamera(camera: PerspectiveCamera, target: Vector3, radius: number, 
 const readCamera = (camera: PerspectiveCamera, target: Vector3) =>
   spherical.setFromVector3(offset.copy(camera.position).sub(target));
 
+interface Flight {
+  start: number;
+  from: { radius: number; polar: number; azimuth: number; target: Vector3 };
+  to: { radius: number; polar: number; azimuth: number; target: Vector3 };
+  isHome: boolean;
+}
+
 /** Orbit camera that looks at the whole grid from above. */
 export function OverviewCamera() {
   const camera = useThree((state) => state.camera) as PerspectiveCamera;
@@ -28,6 +36,8 @@ export function OverviewCamera() {
   const { width, height } = useThree((state) => state.size);
   const hudTop = useViewStore((state) => state.hudTop);
   const hudBottom = useViewStore((state) => state.hudBottom);
+  const closeUp = useViewStore((state) => state.closeUp);
+  const isTown = useGameStore((state) => state.isTown);
   const homeRequests = useViewStore((state) => state.homeRequests);
 
   const { minX, minZ, maxX, maxZ } = useWorld();
@@ -45,7 +55,9 @@ export function OverviewCamera() {
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
   const framedDistance = useRef<number | null>(null);
   const hasMoved = useRef(false);
-  const flight = useRef<{ start: number; radius: number; polar: number; azimuth: number } | null>(null);
+  const flight = useRef<Flight | null>(null);
+  /** What the camera looks at. In the town it can be moved away from the middle. */
+  const focus = useRef(() => controls.current?.target ?? target).current;
 
   useLayoutEffect(() => {
     const isReturning = framedDistance.current === null && camera.userData.hasOverview === true;
@@ -56,9 +68,9 @@ export function OverviewCamera() {
       moveCamera(camera, target, home.distance, home.polar, home.azimuth);
     } else {
       // Rotating the phone keeps the child's angle and relative zoom.
-      const current = readCamera(camera, target);
+      const current = readCamera(camera, focus());
       const radius = current.radius * (home.distance / framedDistance.current);
-      moveCamera(camera, target, radius, current.phi, current.theta);
+      moveCamera(camera, focus(), radius, current.phi, current.theta);
     }
     framedDistance.current = home.distance;
     flight.current = null;
@@ -71,21 +83,37 @@ export function OverviewCamera() {
     invalidate();
   }, [camera, height, home, invalidate, target, width]);
 
-  const handledRequest = useRef(homeRequests);
-  useEffect(() => {
-    if (handledRequest.current === homeRequests) return;
-    handledRequest.current = homeRequests;
-    if (arrival.current) return;
+  const flyTo = useRef((to: Flight['to'], isHome: boolean) => {
     if (controls.current) {
       // An update without damping drops leftover spin, which would otherwise pull the view off Home.
       controls.current.enableDamping = false;
       controls.current.update();
       controls.current.enableDamping = true;
     }
-    const from = readCamera(camera, target);
-    flight.current = { start: performance.now(), radius: from.radius, polar: from.phi, azimuth: from.theta };
+    const { radius, phi, theta } = readCamera(camera, focus());
+    const from = { radius, polar: phi, azimuth: theta, target: focus().clone() };
+    flight.current = { start: performance.now(), from, to, isHome };
     invalidate();
-  }, [camera, homeRequests, invalidate, target]);
+  }).current;
+
+  const handledRequest = useRef(homeRequests);
+  useEffect(() => {
+    if (handledRequest.current === homeRequests) return;
+    handledRequest.current = homeRequests;
+    if (!arrival.current) flyTo({ radius: home.distance, polar: home.polar, azimuth: home.azimuth, target }, true);
+  }, [flyTo, home, homeRequests, target]);
+
+  const handledCloseUp = useRef(closeUp);
+  useEffect(() => {
+    if (!closeUp || handledCloseUp.current === closeUp) return;
+    handledCloseUp.current = closeUp;
+    if (arrival.current) return;
+    // As close as a single plate would be, seen from the same side as now.
+    const { distance } = computeHomeView(width, height, hudTop, hudBottom);
+    const { phi, theta } = readCamera(camera, focus());
+    const point = new Vector3(closeUp.x, target.y, closeUp.z);
+    flyTo({ radius: distance, polar: phi, azimuth: theta, target: point }, false);
+  }, [camera, closeUp, flyTo, focus, height, hudBottom, hudTop, target, width]);
 
   // Touching the canvas hands control straight back to the child.
   useEffect(() => {
@@ -114,22 +142,33 @@ export function OverviewCamera() {
 
   useFrame(() => {
     if (arrival.current) return;
-    const from = flight.current;
-    if (!from) return;
-    const t = Math.min((performance.now() - from.start) / HOME_DURATION_MS, 1);
+    if (!flight.current) {
+      // Moving the view with two fingers stops at the edge of the town.
+      const at = focus();
+      const [x, z] = [Math.min(maxX, Math.max(minX, at.x)), Math.min(maxZ, Math.max(minZ, at.z))];
+      if (at === target || (x === at.x && z === at.z)) return;
+      camera.position.x += x - at.x;
+      camera.position.z += z - at.z;
+      at.set(x, at.y, z);
+      invalidate();
+      return;
+    }
+    const { from, to, start, isHome } = flight.current;
+    const t = Math.min((performance.now() - start) / HOME_DURATION_MS, 1);
     const eased = 1 - (1 - t) ** 3;
     // Turn the short way round.
-    const turn = Math.atan2(Math.sin(home.azimuth - from.azimuth), Math.cos(home.azimuth - from.azimuth));
+    const turn = Math.atan2(Math.sin(to.azimuth - from.azimuth), Math.cos(to.azimuth - from.azimuth));
+    const at = focus().lerpVectors(from.target, to.target, eased);
     moveCamera(
       camera,
-      target,
-      from.radius + (home.distance - from.radius) * eased,
-      from.polar + (home.polar - from.polar) * eased,
+      at,
+      from.radius + (to.radius - from.radius) * eased,
+      from.polar + (to.polar - from.polar) * eased,
       from.azimuth + turn * eased,
     );
     if (t === 1) {
       flight.current = null;
-      hasMoved.current = false;
+      hasMoved.current = !isHome;
     }
     invalidate();
   });
@@ -139,7 +178,10 @@ export function OverviewCamera() {
     <OrbitControls
       ref={controls}
       target={target}
-      enablePan={false}
+      // Two fingers move the view over the town, and pinching zooms in where the fingers are.
+      enablePan={isTown}
+      screenSpacePanning={false}
+      zoomToCursor={isTown}
       dampingFactor={0.15}
       rotateSpeed={0.7}
       minDistance={8}

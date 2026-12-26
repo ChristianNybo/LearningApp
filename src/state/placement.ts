@@ -3,22 +3,26 @@ import { placed, turnOf, typeOf } from '../blocks/placed';
 import { isCorner, walkHeight, type Shape } from '../blocks/shapes';
 import { cellsOf, occupantOf } from '../blocks/space';
 import type { BlockMap, BlockType, Coordinates, Turn } from '../types';
-import { fromKey, isInBounds, toKey } from './grid';
+import { fromKey, isInBounds, isSamePlate, toKey } from './grid';
 
 const isAnimalAt = (blocks: BlockMap, cell: Coordinates) => {
   const occupant = occupantOf(blocks, cell);
   return occupant !== null && traitsOf(typeOf(occupant.block)).isAnimal === true;
 };
 
-const hasRoom = (blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates) =>
-  cellsOf(type, turn, at).every((cell) => isInBounds(cell) && occupantOf(blocks, cell) === null);
+/** Tells whether a cell can be built in. One plate unless something else is asked for. */
+export type IsInside = (cell: Coordinates) => boolean;
+
+/** Large animals stay on one plate, because they are saved with it. */
+const hasRoom = (blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates, isInside: IsInside) =>
+  cellsOf(type, turn, at).every((cell) => isInside(cell) && isSamePlate(cell, at) && occupantOf(blocks, cell) === null);
 
 /** Where a block ends up. Animals drop to the nearest surface. Returns null if there is no room for it. */
-function landing(blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates): Coordinates | null {
-  if (!hasRoom(blocks, type, turn, at)) return null;
+function landing(blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates, isInside: IsInside): Coordinates | null {
+  if (!hasRoom(blocks, type, turn, at, isInside)) return null;
   if (!traitsOf(type).isAnimal) return at;
   let spot = at;
-  while (hasRoom(blocks, type, turn, { ...spot, y: spot.y - 1 })) spot = { ...spot, y: spot.y - 1 };
+  while (hasRoom(blocks, type, turn, { ...spot, y: spot.y - 1 }, isInside)) spot = { ...spot, y: spot.y - 1 };
   // Animals never stand on each other, whichever of them came first.
   const touchesAnimal = cellsOf(type, turn, spot).some(
     (cell) => isAnimalAt(blocks, { ...cell, y: cell.y - 1 }) || isAnimalAt(blocks, { ...cell, y: cell.y + 1 }),
@@ -27,10 +31,10 @@ function landing(blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates)
 }
 
 /** Finds a place for a block. A large animal near a wall or the edge looks another way if that gives it room. */
-export function findSpot(blocks: BlockMap, type: BlockType, wanted: Turn, at: Coordinates) {
+export function findSpot(blocks: BlockMap, type: BlockType, wanted: Turn, at: Coordinates, isInside: IsInside = isInBounds) {
   for (const more of [0, 1, 3, 2]) {
     const turn = ((wanted + more) % 4) as Turn;
-    const spot = landing(blocks, type, turn, at);
+    const spot = landing(blocks, type, turn, at, isInside);
     if (spot) return { at: spot, turn };
   }
   return null;
@@ -77,11 +81,11 @@ export function turnToFit(blocks: BlockMap, shape: Shape, at: Coordinates, lastK
 }
 
 /** Puts a block that is already placed back in another direction, or lets it drop. Null if that changes nothing. */
-function putBack(blocks: BlockMap, key: string, turns: Turn[]): { blocks: BlockMap; key: string } | null {
+function putBack(blocks: BlockMap, key: string, turns: Turn[], isInside: IsInside): { blocks: BlockMap; key: string } | null {
   const { [key]: block, ...others } = blocks;
   if (!block) return null;
   for (const turn of turns) {
-    const spot = landing(others, typeOf(block), turn, fromKey(key));
+    const spot = landing(others, typeOf(block), turn, fromKey(key), isInside);
     if (!spot) continue;
     const next = toKey(spot);
     if (next === key && turn === turnOf(block)) return null;
@@ -91,15 +95,15 @@ function putBack(blocks: BlockMap, key: string, turns: Turn[]): { blocks: BlockM
 }
 
 /** Turns a block to the next direction it has room for. */
-export function turned(blocks: BlockMap, key: string) {
+export function turned(blocks: BlockMap, key: string, isInside: IsInside = isInBounds) {
   const turn = turnOf(blocks[key]!);
-  return putBack(blocks, key, [1, 2, 3].map((more) => ((turn + more) % 4) as Turn));
+  return putBack(blocks, key, [1, 2, 3].map((more) => ((turn + more) % 4) as Turn), isInside);
 }
 
 /** Lets the animal just above a cell drop, once the cell is empty. */
-export function dropOnto(blocks: BlockMap, cell: Coordinates) {
+export function dropOnto(blocks: BlockMap, cell: Coordinates, isInside: IsInside = isInBounds) {
   const above = occupantOf(blocks, { ...cell, y: cell.y + 1 });
   if (!above || !traitsOf(typeOf(above.block)).isAnimal) return null;
-  const dropped = putBack(blocks, above.key, [turnOf(above.block)]);
+  const dropped = putBack(blocks, above.key, [turnOf(above.block)], isInside);
   return dropped && { ...dropped, from: above.key };
 }

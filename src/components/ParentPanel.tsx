@@ -89,6 +89,7 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
   const { parents: strings } = useStrings();
   const settings = useGameStore((state) => state.settings);
   const updateSettings = useGameStore((state) => state.updateSettings);
+  const isTown = useGameStore((state) => state.isTown);
   const clearWorld = useGameStore((state) => state.clearWorld);
   const placed = useGameStore((state) => Object.keys(state.blocks).length);
   const [isConfirming, setIsConfirming] = useState(false);
@@ -189,7 +190,8 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
           ]}
           onChange={(value) => updateSettings({ creativeMode: value })}
         />
-        {isConfirming ? (
+        {/* In the town it would not be clear which plate this is about. Builds can still be deleted by picture. */}
+        {isTown ? null : isConfirming ? (
           <ConfirmBox
             question={strings.clearQuestion(placed)}
             cancel={strings.keep}

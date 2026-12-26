@@ -15,4 +15,8 @@ export function fromKey(key: string): Coordinates {
 export const isInBounds = ({ x, y, z }: Coordinates) =>
   x >= 0 && x < GRID_SIZE && z >= 0 && z < GRID_SIZE && y >= 0 && y < MAX_HEIGHT;
 
+/** Whether two cells belong to the same plate, also in a town where plates lie side by side. */
+export const isSamePlate = (a: Coordinates, b: Coordinates) =>
+  Math.floor(a.x / GRID_SIZE) === Math.floor(b.x / GRID_SIZE) && Math.floor(a.z / GRID_SIZE) === Math.floor(b.z / GRID_SIZE);
+
 export const isGroundCell = ({ x, y, z }: Coordinates) => y === GROUND_Y && isInBounds({ x, y: 0, z });

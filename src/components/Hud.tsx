@@ -1,5 +1,6 @@
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
-import { useStrings } from '../i18n';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { getStrings, useStrings } from '../i18n';
+import { speech } from '../services/speech';
 import { useGameStore } from '../state/gameStore';
 import { useHungerStore } from '../state/hunger';
 import { useViewStore } from '../state/viewStore';
@@ -12,7 +13,7 @@ import { ModeToggle } from './ModeToggle';
 import { ParentGate } from './ParentGate';
 import { ParentPanel } from './ParentPanel';
 import { ShopPanel } from './ShopPanel';
-import { TownBar } from './TownBar';
+import { TownPanel } from './TownPanel';
 import { TurnButton } from './TurnButton';
 import { useWalkKeys } from './useWalkKeys';
 import { WalkModeButton } from './WalkModeButton';
@@ -24,7 +25,7 @@ export function Hud() {
   const isCreative = useGameStore((state) => state.settings.creativeMode);
   const walkPad = useGameStore((state) => state.settings.walkPad);
   const isWalkMode = useViewStore((state) => state.isWalkMode);
-  const isTown = useViewStore((state) => state.isTown);
+  const isTown = useGameStore((state) => state.isTown);
   const nudges = useGameStore((state) => state.emptyPoolNudges);
   const feeding = useHungerStore((state) => state.feeding);
   const requestHome = useViewStore((state) => state.requestHome);
@@ -36,6 +37,12 @@ export function Hud() {
   const closeParent = useCallback(() => setIsParentOpen(false), []);
   const [isChoosing, setIsChoosing] = useState(false);
   const closeBuilds = useCallback(() => setIsChoosing(false), []);
+  const [isMoving, setIsMoving] = useState(false);
+  const openMoving = useCallback(() => {
+    setIsChoosing(false);
+    setIsMoving(true);
+  }, []);
+  const closeMoving = useCallback(() => setIsMoving(false), []);
   const [isShopping, setIsShopping] = useState(false);
   const openShop = useCallback(() => setIsShopping(true), []);
   const closeShop = useCallback(() => setIsShopping(false), []);
@@ -47,6 +54,16 @@ export function Hud() {
   const bottom = useRef<HTMLDivElement>(null);
 
   useWalkKeys();
+
+  // Not when the game opens in the town, because phones allow no sound before the first tap.
+  const wasTown = useRef(isTown);
+  useEffect(() => {
+    if (isTown && !wasTown.current) {
+      const { town, locale } = getStrings();
+      void speech.speak(town.spoken, locale);
+    }
+    wasTown.current = isTown;
+  }, [isTown]);
 
   // Tell the camera how much of the screen the bars cover.
   useLayoutEffect(() => {
@@ -96,30 +113,25 @@ export function Hud() {
       >
         {isWalkMode && <WalkPad side={walkPad} />}
         <WalkModeButton side={walkPad === 'left' ? 'right' : 'left'} />
-        {isTown ? (
-          <TownBar />
-        ) : (
-          <>
-            <TurnButton side={walkPad === 'left' ? 'right' : 'left'} />
-            <div className="flex shrink-0 items-center gap-2">
-              <ModeToggle />
-              <button
-                type="button"
-                aria-label={strings.earnLabel}
-                onClick={() => setIsLearning(true)}
-                className={`flex h-14 items-center gap-1 rounded-2xl bg-amber-300 px-3 text-lg font-extrabold text-amber-950 shadow-md active:scale-95 ${inventory === 0 && !isCreative ? 'beckon' : ''}`}
-              >
-                <PlusIcon />
-                {strings.earn}
-              </button>
-            </div>
-            <Hotbar onOpenShop={openShop} />
-          </>
-        )}
+        <TurnButton side={walkPad === 'left' ? 'right' : 'left'} />
+        <div className="flex shrink-0 items-center gap-2">
+          <ModeToggle />
+          <button
+            type="button"
+            aria-label={strings.earnLabel}
+            onClick={() => setIsLearning(true)}
+            className={`flex h-14 items-center gap-1 rounded-2xl bg-amber-300 px-3 text-lg font-extrabold text-amber-950 shadow-md active:scale-95 ${inventory === 0 && !isCreative ? 'beckon' : ''}`}
+          >
+            <PlusIcon />
+            {strings.earn}
+          </button>
+        </div>
+        <Hotbar onOpenShop={openShop} />
       </div>
       {feeding && <FeedingRound animal={feeding} />}
       {isLearning && <LearningRound onClose={closeLearning} />}
-      {isChoosing && <BuildsPanel onClose={closeBuilds} />}
+      {isChoosing && <BuildsPanel onClose={closeBuilds} onMove={openMoving} />}
+      {isMoving && <TownPanel onClose={closeMoving} />}
       {isShopping && <ShopPanel onClose={closeShop} onEarn={earnFromShop} />}
       {isParentOpen && <ParentPanel onClose={closeParent} />}
     </div>

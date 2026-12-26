@@ -3,11 +3,11 @@ import type { BlockMap, BlockType, Build, Coordinates, GameSettings, Interaction
 import { availableBlocks, PACKS, STARTER_BLOCKS, isTurnable, traitsOf, type PackId } from '../blocks/catalog';
 import { occupantOf } from '../blocks/space';
 import { placed, typeOf } from '../blocks/placed';
-import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
+import { fromKey, GROUND_Y, isInBounds, toKey } from './grid';
 import { herd } from './herd';
-import { dropOnto, findSpot, turned, turnToFit } from './placement';
+import { dropOnto, findSpot, turned, turnToFit, type IsInside } from './placement';
 import { DEFAULT_SETTINGS } from './settings';
-import { arrangeTown } from './town';
+import { arrangeTown, isInWorld, isOnPlate, nextFreePlot, saveTown, townWorld } from './town';
 
 export const STARTING_BLOCKS = 20;
 export const MAX_BUILDS = 30;
@@ -19,6 +19,8 @@ interface GameState {
   builds: Build[];
   currentBuildId: number;
   town: Town;
+  /** True while all builds are shown, and built on, together. */
+  isTown: boolean;
   /** Single shared pool that every block type spends from. */
   inventory: number;
   mode: InteractionMode;
@@ -26,7 +28,9 @@ interface GameState {
   settings: GameSettings;
   /** Block packs bought in the shop. */
   ownedPacks: PackId[];
-  /** Cell of the last block that can be turned. Stairs and roofs beside it get the same direction. */
+  /** A new object each time something is built or removed, so that sounds can follow. */
+  lastEdit: { isRemoval: boolean } | null;
+  /** Cell in the shown world of the last block that can be turned. Stairs and roofs beside it get the same direction. */
   lastTurnable: string | null;
   /** Counts attempts to build with an empty pool, so the HUD can react gently. */
   emptyPoolNudges: number;
@@ -54,8 +58,10 @@ interface GameState {
   openBuild: (id: number) => void;
   /** Removes a build and returns its blocks to the pool. */
   deleteBuild: (id: number) => void;
-  /** Makes sure that every build has a plot. */
-  settleTown: () => void;
+  /** Shows all builds together, each on its own plot. */
+  enterTown: () => void;
+  /** Adds an empty plate to the town. */
+  addPlate: () => void;
   /** Lets two plots change places. Either can be empty. */
   swapPlots: (a: number, b: number) => void;
 }
@@ -74,19 +80,58 @@ export function turnableAt(blocks: BlockMap, key: string | null) {
   return block !== undefined && isTurnable(typeOf(block)) ? block : undefined;
 }
 
-/** Also diagonally, so that a staircase keeps its direction. */
 const nextId = (builds: Build[]) => Math.max(0, ...builds.map(({ id }) => id)) + 1;
+
+const isEmpty = ({ blocks }: Build) => Object.keys(blocks).length === 0;
+
+/** An empty build without a plot, which can be used before starting another. */
+const spareBuild = (builds: Build[], town: Town) => builds.find((build) => isEmpty(build) && !town.includes(build.id));
+
+/** Finds or adds an empty build, and returns its id. */
+function startBuild(builds: Build[], town: Town) {
+  const spare = spareBuild(builds, town);
+  if (spare) return spare.id;
+  const id = nextId(builds);
+  builds.push({ id, blocks: {} });
+  return id;
+}
+
+/** What can be built on right now: one plate, or the whole town. */
+interface Area {
+  blocks: BlockMap;
+  isInside: IsInside;
+  /** The changes to the game when the blocks in this area become these. */
+  save: (blocks: BlockMap) => Partial<GameState>;
+}
+
+export function areaOf(state: GameState): Area {
+  if (!state.isTown) return { blocks: state.blocks, isInside: isInBounds, save: (blocks) => ({ blocks }) };
+  const { town, currentBuildId } = state;
+  const builds = currentBuilds(state);
+  const world = townWorld(town, builds, currentBuildId);
+  const canStart = builds.length < MAX_BUILDS || spareBuild(builds, town) !== undefined;
+  return {
+    blocks: world.blocks,
+    isInside: (cell) => isInWorld(world, cell) && (canStart || isOnPlate(town, currentBuildId, cell)),
+    save: (blocks) => {
+      const saved = saveTown(world.blocks, blocks, { town, builds, currentBuildId }, startBuild);
+      return { ...saved, blocks: saved.builds.find(({ id }) => id === currentBuildId)!.blocks };
+    },
+  };
+}
 
 export const useGameStore = create<GameState>()((set, get) => ({
   blocks: {},
   builds: [{ id: 1, blocks: {} }],
   currentBuildId: 1,
   town: [],
+  isTown: false,
   inventory: STARTING_BLOCKS,
   mode: 'build',
   selectedBlock: 'grass',
   settings: DEFAULT_SETTINGS,
   ownedPacks: [],
+  lastEdit: null,
   lastTurnable: null,
   emptyPoolNudges: 0,
 
@@ -96,25 +141,28 @@ export const useGameStore = create<GameState>()((set, get) => ({
   selectBlock: (selectedBlock) => set({ selectedBlock, mode: 'build' }),
 
   placeBlock: (at, facing = 0) => {
-    const { lastTurnable, blocks, inventory, selectedBlock, emptyPoolNudges, settings } = get();
+    const { lastTurnable, inventory, selectedBlock, emptyPoolNudges, settings } = get();
+    const { blocks, isInside, save } = areaOf(get());
     const key = toKey(at);
     // Animals are in the way where they are now, not where they are saved.
     const { blocks: now } = herd.living(blocks);
     const { shape, isTile } = traitsOf(selectedBlock);
     // A floor tile can be swapped for another kind, which costs nothing extra.
     const isSwap = isTile === true && blocks[key] !== undefined && blocks[key] !== selectedBlock;
-    if (!(isTile ? isGroundCell(at) : isInBounds(at)) || (occupantOf(now, at) && !isSwap)) return false;
+    if (isTile && at.y !== GROUND_Y) return false;
+    if (!isInside(isTile ? { ...at, y: 0 } : at) || (occupantOf(now, at) && !isSwap)) return false;
     const isFree = settings.creativeMode || isSwap;
     if (!isFree && inventory <= 0) {
       set({ emptyPoolNudges: emptyPoolNudges + 1 });
       return false;
     }
     const wanted = shape ? turnToFit(blocks, shape, at, lastTurnable, facing) : facing;
-    const found = isTile ? { at, turn: wanted } : findSpot(now, selectedBlock, wanted, at);
+    const found = isTile ? { at, turn: wanted } : findSpot(now, selectedBlock, wanted, at, isInside);
     if (!found) return false;
     const spot = toKey(found.at);
     set({
-      blocks: herd.build(blocks, spot, isTurnable(selectedBlock) ? placed(selectedBlock, found.turn) : selectedBlock),
+      ...save(herd.build(blocks, spot, isTurnable(selectedBlock) ? placed(selectedBlock, found.turn) : selectedBlock)),
+      lastEdit: { isRemoval: false },
       inventory: isFree ? inventory : inventory - 1,
       lastTurnable: isTurnable(selectedBlock) ? spot : lastTurnable,
     });
@@ -122,28 +170,35 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   turnLast: () => {
-    const { blocks, lastTurnable } = get();
+    const { lastTurnable } = get();
+    const { blocks, isInside, save } = areaOf(get());
     if (!turnableAt(blocks, lastTurnable)) return;
     const { blocks: now, homes } = herd.living(blocks);
     // An animal that has walked off is turned where it is, which also becomes its new home.
     const key = [...homes].find(([, home]) => home === lastTurnable)?.[0] ?? lastTurnable!;
-    const result = turned(now, key);
+    const result = turned(now, key, isInside);
     if (!result) return;
     const { [lastTurnable!]: _turned, ...others } = blocks;
     herd.forget(lastTurnable!);
-    set({ blocks: herd.build(others, result.key, result.blocks[result.key]!), lastTurnable: result.key });
+    set({
+      ...save(herd.build(others, result.key, result.blocks[result.key]!)),
+      lastEdit: { isRemoval: false },
+      lastTurnable: result.key,
+    });
   },
 
   breakBlock: (at) => {
-    const { blocks, inventory, settings, lastTurnable } = get();
+    const { inventory, settings, lastTurnable } = get();
+    const { blocks, isInside, save } = areaOf(get());
     const { blocks: now, homes } = herd.living(blocks);
     if (!now[toKey(at)]) return false;
     const key = homes.get(toKey(at)) ?? toKey(at);
     const { [key]: _removed, ...rest } = blocks;
-    const dropped = dropOnto(rest, fromKey(key));
+    const dropped = dropOnto(rest, fromKey(key), isInside);
     if (dropped) herd.rename(dropped.from, dropped.key);
     set({
-      blocks: dropped?.blocks ?? rest,
+      ...save(dropped?.blocks ?? rest),
+      lastEdit: { isRemoval: true },
       inventory: settings.creativeMode ? inventory : inventory + 1,
       lastTurnable: dropped?.from === lastTurnable && dropped ? dropped.key : lastTurnable,
     });
@@ -176,19 +231,20 @@ export const useGameStore = create<GameState>()((set, get) => ({
   clearWorld: () => {
     const { blocks, inventory, settings } = get();
     const refund = settings.creativeMode ? 0 : Object.keys(blocks).length;
-    set({ blocks: {}, inventory: inventory + refund });
+    set({ blocks: {}, inventory: inventory + refund, lastEdit: { isRemoval: true }, lastTurnable: null });
   },
 
   startNewBuild: () => {
     const { town } = get();
     const builds = currentBuilds(get());
-    const empty = builds.find(({ blocks }) => Object.keys(blocks).length === 0);
+    const empty = builds.find(isEmpty);
     if (empty) {
       set({
         builds,
         currentBuildId: empty.id,
         blocks: empty.blocks,
         town: arrangeTown(town, builds, empty.id),
+        isTown: false,
         lastTurnable: null,
       });
     } else if (builds.length < MAX_BUILDS) {
@@ -199,6 +255,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
         currentBuildId: build.id,
         blocks: build.blocks,
         town: arrangeTown(town, all, build.id),
+        isTown: false,
         lastTurnable: null,
       });
     }
@@ -207,7 +264,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   openBuild: (id) => {
     const builds = currentBuilds(get());
     const build = builds.find((item) => item.id === id);
-    if (build) set({ builds, currentBuildId: id, blocks: build.blocks, lastTurnable: null });
+    if (build) set({ builds, currentBuildId: id, blocks: build.blocks, isTown: false, lastTurnable: null });
   },
 
   deleteBuild: (id) => {
@@ -221,7 +278,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const refund = settings.creativeMode ? 0 : Object.keys(removed.blocks).length;
     set({
       builds: rest,
-      town: town.map((plot) => (plot === id ? null : plot)),
+      town: arrangeTown(town, rest, open.id),
       currentBuildId: open.id,
       blocks: open.blocks,
       inventory: inventory + refund,
@@ -229,10 +286,22 @@ export const useGameStore = create<GameState>()((set, get) => ({
     });
   },
 
-  settleTown: () => set({ town: arrangeTown(get().town, currentBuilds(get()), get().currentBuildId) }),
+  enterTown: () => {
+    const builds = currentBuilds(get());
+    set({ builds, town: arrangeTown(get().town, builds, get().currentBuildId), isTown: true, lastTurnable: null });
+  },
+
+  addPlate: () => {
+    const { town } = get();
+    const builds = [...currentBuilds(get())];
+    const plot = nextFreePlot(town);
+    if (plot === null || (builds.length >= MAX_BUILDS && !spareBuild(builds, town))) return;
+    const id = startBuild(builds, town);
+    set({ builds, town: town.map((other, i) => (i === plot ? id : other)) });
+  },
 
   swapPlots: (a, b) => {
     const { town } = get();
-    set({ town: town.map((id, plot) => (plot === a ? (town[b] ?? null) : plot === b ? (town[a] ?? null) : id)) });
+    set({ town: town.map((id, plot) => (plot === a ? (town[b] ?? null) : plot === b ? (town[a] ?? null) : id)), lastTurnable: null });
   },
 }));

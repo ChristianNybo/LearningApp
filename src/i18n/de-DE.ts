@@ -209,7 +209,6 @@ export const deDE: Strings = {
   town: {
     title: 'Meine Stadt',
     spoken: 'Willkommen in deiner Stadt!',
-    leave: 'Zurück zum Bauen',
     move: 'Umstellen',
     moveSpoken: 'Tippe auf ein Haus. Tippe dann auf den Platz, wo es stehen soll.',
     emptyPlot: 'Leerer Platz',

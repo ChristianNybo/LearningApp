@@ -4,8 +4,8 @@ import { touchBoxes, type Box } from '../blocks/models';
 import { turnOf, typeOf } from '../blocks/placed';
 import { occupantOf } from '../blocks/space';
 import { surfaceHeight } from '../blocks/shapes';
-import { fromKey, MAX_HEIGHT, isInBounds, toKey } from '../state/grid';
-import { PLATE_BOUNDS, type Bounds } from '../state/town';
+import { fromKey, MAX_HEIGHT, toKey } from '../state/grid';
+import { isInWorld, PLATE_BOUNDS, type Bounds } from '../state/town';
 import type { BlockMap, BlockType, Coordinates, Turn } from '../types';
 
 type Vec3 = Coordinates;
@@ -65,8 +65,9 @@ export function pickVoxel(
   origin: Vec3,
   direction: Vec3,
   blocks: BlockMap,
-  { minX, minZ, maxX, maxZ }: Bounds = PLATE_BOUNDS,
+  bounds: Bounds = PLATE_BOUNDS,
 ): VoxelPick | null {
+  const { minX, minZ, maxX, maxZ } = bounds;
   const low: Vec3 = { x: minX, y: 0, z: minZ };
   const high: Vec3 = { x: maxX, y: MAX_HEIGHT, z: maxZ };
   // Clip the ray to the world box, remembering which face it enters through.
@@ -116,7 +117,7 @@ export function pickVoxel(
     // Looking through a fence at its own ground still counts as the fence, because nothing else fits there.
     const isLeavingDown = axis === 'y' && cell.y === 0 && direction.y < 0;
     if (previous && occupant && (isLeavingDown || touches(blocks, occupant, cell, origin, direction, entered, tNext[axis]))) {
-      return { block: fromKey(occupant.key), place: isInBounds(previous) ? previous : null };
+      return { block: fromKey(occupant.key), place: isInWorld(bounds, previous) ? previous : null };
     }
     // The air around a slope or an animal is not a place to build, so stay with the cell before it.
     if (!occupant || !previous) previous = { ...cell };

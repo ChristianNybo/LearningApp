@@ -211,7 +211,6 @@ export const enUS: Strings = {
   town: {
     title: 'My town',
     spoken: 'Welcome to your town!',
-    leave: 'Back to building',
     move: 'Move houses',
     moveSpoken: 'Tap a house. Then tap the place where it should go.',
     emptyPlot: 'Empty place',

@@ -86,14 +86,18 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] Animals look at the child when placed, *Drej* turns them, and large ones need the room they fill.
 - [ ] Animals can stand on blocks, but not on other animals.
 - [ ] Animals never hang in the air. They drop to the nearest surface when placed, and when the block under them is removed.
-- [ ] Animals breathe, look around and wag their tails. Tapping one in walking mode or in *Min by* makes it hop and say its name.
+- [ ] Animals breathe, look around and wag their tails. Tapping one in walking mode makes it hop and say its name.
 - [ ] Animals wander by themselves, but stay on their plate and level, and behind fences and gates. They start where they were placed each time the game opens.
 - [ ] Legs move when animals walk, without sliding much. The penguin waddles, and the monkey gets up to walk and sits down again.
 - [ ] An animal behind a fence can be tapped between the bars, and *Fjern* removes a large one from any side.
 
 **Min by**
-- [ ] With two builds or more, *Min by* in the picture menu shows them all side by side, from above and in walking mode.
-- [ ] *Flyt huse* swaps two plots with two taps, and the town is the same after closing the game.
+- [ ] *Min by* in the picture menu shows them all side by side, from above and in walking mode.
+- [ ] The whole town can be built on, from above and in walking mode, also across the edges between plates. Building on an empty plot starts a new plate there.
+- [ ] From far above, a tap first flies closer to that spot. Two fingers move the view, and the house button shows the whole town again.
+- [ ] *+* in the picture menu adds a plate to the town. A tap on a picture still opens one plate alone.
+- [ ] Closing the game in the town opens it there again.
+- [ ] *Flyt huse* in the picture menu swaps two plots with two taps, and the town is the same after closing the game.
 - [ ] While building, a flat strip outside the plate shows the edge of each neighbour, and roads join up with it.
 
 **Voice**
@@ -123,7 +127,7 @@ Wishes from playtesting, not planned in detail yet:
 
 - **Recorded single letters.** They are said by the phone's own voice for now, because the recorded voice was unclear on letters alone. Recording them ourselves would be the best fix.
 - **Animal sounds.** Recorded roars and moos, perhaps our own.
-- **Build across plates.** *Min by* shows the builds together, but each is still built on its own plate.
+- **Animals that cross plates.** In *Min by*, animals still stay on the plate they were placed on.
 
 ## Vision & Design Principles
 

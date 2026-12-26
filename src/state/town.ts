@@ -1,7 +1,7 @@
-import type { Build, BlockMap, Town } from '../types';
+import type { Build, BlockMap, Coordinates, Town } from '../types';
 import { traitsOf } from '../blocks/catalog';
 import { typeOf } from '../blocks/placed';
-import { fromKey, GRID_SIZE, GROUND_Y, toKey } from './grid';
+import { fromKey, GRID_SIZE, GROUND_Y, MAX_HEIGHT, toKey } from './grid';
 
 /** The town is a map of plots, read row by row. Rows go from far away (-z) towards the child. */
 export const TOWN_COLUMNS = 4;
@@ -16,6 +16,9 @@ const FILL_ORDER = Array.from({ length: PLOTS }, (_, plot) => plot).sort(
   (a, b) => Math.max(columnOf(a), rowOf(a)) - Math.max(columnOf(b), rowOf(b)) || a - b,
 );
 
+/** The free plot that is filled next, or null when the town is full. */
+export const nextFreePlot = (town: Town) => FILL_ORDER.find((plot) => (town[plot] ?? null) === null) ?? null;
+
 /** Gives every build with blocks, and the open one, a plot. Builds that have one already stay where they are. */
 export function arrangeTown(town: Town, builds: Build[], currentBuildId: number): Town {
   const plots: Town = Array.from({ length: PLOTS }, (_, plot) => {
@@ -24,8 +27,8 @@ export function arrangeTown(town: Town, builds: Build[], currentBuildId: number)
   });
   for (const { id, blocks } of builds) {
     if (plots.includes(id) || (id !== currentBuildId && Object.keys(blocks).length === 0)) continue;
-    const free = FILL_ORDER.find((plot) => plots[plot] === null);
-    if (free !== undefined) plots[free] = id;
+    const free = nextFreePlot(plots);
+    if (free !== null) plots[free] = id;
   }
   return plots;
 }
@@ -44,6 +47,53 @@ export interface World {
 
 export type Bounds = Pick<World, 'minX' | 'minZ' | 'maxX' | 'maxZ'>;
 export const PLATE_BOUNDS: Bounds = { minX: 0, minZ: 0, maxX: GRID_SIZE, maxZ: GRID_SIZE };
+
+/** The plot that a cell of the town world is in, or null outside the map. */
+function plotAt(town: Town, currentBuildId: number, { x, z }: Coordinates): number | null {
+  const home = Math.max(0, town.indexOf(currentBuildId));
+  const [column, row] = [columnOf(home) + Math.floor(x / GRID_SIZE), rowOf(home) + Math.floor(z / GRID_SIZE)];
+  return column < 0 || column >= TOWN_COLUMNS || row < 0 || row >= TOWN_ROWS ? null : row * TOWN_COLUMNS + column;
+}
+
+export const isInWorld = ({ minX, minZ, maxX, maxZ }: Bounds, { x, y, z }: Coordinates) =>
+  x >= minX && x < maxX && z >= minZ && z < maxZ && y >= 0 && y < MAX_HEIGHT;
+
+/** Whether a cell belongs to a build that has a plot. The gaps between them do not. */
+export const isOnPlate = (town: Town, currentBuildId: number, cell: Coordinates) => {
+  const plot = plotAt(town, currentBuildId, cell);
+  return plot !== null && (town[plot] ?? null) !== null;
+};
+
+/**
+ * Saves what has changed in the town world in the builds it belongs to. Building on an empty plot
+ * starts a build there: `startBuild` adds one to the list and returns its id.
+ */
+export function saveTown(
+  before: BlockMap,
+  after: BlockMap,
+  { town, builds, currentBuildId }: { town: Town; builds: Build[]; currentBuildId: number },
+  startBuild: (builds: Build[], town: Town) => number,
+): { town: Town; builds: Build[] } {
+  const next = { town: [...town], builds: [...builds] };
+  const copied = new Set<number>();
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)].filter((key) => before[key] !== after[key]));
+  for (const key of keys) {
+    const { x, y, z } = fromKey(key);
+    const plot = plotAt(town, currentBuildId, { x, y, z });
+    if (plot === null) continue;
+    const id = next.town[plot] ?? startBuild(next.builds, next.town);
+    next.town[plot] = id;
+    const index = next.builds.findIndex((build) => build.id === id);
+    if (!copied.has(id)) next.builds[index] = { id, blocks: { ...next.builds[index]!.blocks } };
+    copied.add(id);
+    const { blocks } = next.builds[index]!;
+    const local = toKey({ x: x - Math.floor(x / GRID_SIZE) * GRID_SIZE, y, z: z - Math.floor(z / GRID_SIZE) * GRID_SIZE });
+    const block = after[key];
+    if (block === undefined) delete blocks[local];
+    else blocks[local] = block;
+  }
+  return next;
+}
 
 /** All plots side by side. */
 export function townWorld(town: Town, builds: Build[], currentBuildId: number): World {

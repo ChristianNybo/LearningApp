@@ -198,7 +198,6 @@ export const daDK = {
   town: {
     title: 'Min by',
     spoken: 'Velkommen til din by!',
-    leave: 'Tilbage til at bygge',
     move: 'Flyt huse',
     moveSpoken: 'Tryk på et hus. Tryk så på den plads, hvor det skal stå.',
     emptyPlot: 'Tom plads',

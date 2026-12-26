@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { Raycaster, Vector2, Vector3, type Mesh, type MeshBasicMaterial } from 'three';
 import { traitsOf } from '../blocks/catalog';
 import { turnTowards, typeOf } from '../blocks/placed';
-import { useGameStore } from '../state/gameStore';
+import { areaOf, useGameStore } from '../state/gameStore';
 import { GROUND_Y, toKey } from '../state/grid';
 import { herd } from '../state/herd';
 import { useHungerStore } from '../state/hunger';
@@ -11,6 +11,7 @@ import { findSpot } from '../state/placement';
 import { useViewStore } from '../state/viewStore';
 import { getLivingWorld } from '../state/world';
 import type { Coordinates, InteractionMode } from '../types';
+import { computeHomeView, isTooFar } from './framing';
 import { distanceTo, pickMoving, pickVoxel } from './pickVoxel';
 import { createTapTracker } from './tapTracker';
 
@@ -77,21 +78,34 @@ export function Interaction() {
 
   /** The animal under a point, if the child is there to look at it and not to build. */
   const animalAt = useRef((clientX: number, clientY: number) => {
-    const { isTown, isWalkMode } = useViewStore.getState();
-    if (!isTown && !(isWalkMode && useGameStore.getState().mode === 'build')) return null;
+    if (!useViewStore.getState().isWalkMode || useGameStore.getState().mode !== 'build') return null;
     const { block: cell, blocks, homes } = pickAt(clientX, clientY);
     const block = cell && blocks[toKey(cell)];
     if (!block || !traitsOf(typeOf(block)).isAnimal) return null;
     return { key: homes.get(toKey(cell)) ?? toKey(cell), type: typeOf(block) };
   }).current;
 
+  /** The point in the town under a tap, if the squares there are too small to build on. */
+  const farPointAt = useRef((clientX: number, clientY: number) => {
+    const { isWalkMode, hudTop, hudBottom } = useViewStore.getState();
+    if (!useGameStore.getState().isTown || isWalkMode) return null;
+    const { origin, direction } = aim(clientX, clientY);
+    const { blocks, homes: _homes, ...bounds } = getLivingWorld();
+    const pick = pickVoxel(origin, direction, blocks, bounds);
+    if (!pick) return null;
+    const distance = distanceTo(pick, origin, direction);
+    const plate = computeHomeView(canvas.clientWidth, canvas.clientHeight, hudTop, hudBottom);
+    if (!isTooFar(distance, plate.distance, canvas.clientHeight)) return null;
+    return { x: origin.x + direction.x * distance, z: origin.z + direction.z * distance };
+  }).current;
+
   const targetAt = useRef((clientX: number, clientY: number): Coordinates | null => {
-    if (useViewStore.getState().isTown || animalAt(clientX, clientY)) return null;
+    if (animalAt(clientX, clientY)) return null;
     const { mode, selectedBlock } = useGameStore.getState();
     const { block, place, blocks } = pickAt(clientX, clientY);
     if (mode === 'break') return block;
     if (!place) return null;
-    if (!traitsOf(selectedBlock).isTile) return findSpot(blocks, selectedBlock, facing(), place)?.at ?? null;
+    if (!traitsOf(selectedBlock).isTile) return findSpot(blocks, selectedBlock, facing(), place, areaOf(useGameStore.getState()).isInside)?.at ?? null;
     // Floor tiles go on the ground, so on top of a block there is nothing to cover.
     return place.y === 0 ? { ...place, y: GROUND_Y } : null;
   }).current;
@@ -122,6 +136,11 @@ export function Interaction() {
         herd.pause(animal.key, performance.now());
         if (!useHungerStore.getState().feed(animal.key)) useViewStore.getState().greet(animal.key, animal.type);
         invalidate();
+        return;
+      }
+      const far = farPointAt(event.clientX, event.clientY);
+      if (far) {
+        useViewStore.getState().requestCloseUp(far.x, far.z);
         return;
       }
       const at = targetAt(event.clientX, event.clientY);
@@ -158,14 +177,14 @@ export function Interaction() {
       window.removeEventListener('blur', onBlur);
       unsubscribe();
     };
-  }, [animalAt, canvas, facing, invalidate, targetAt]);
+  }, [animalAt, canvas, facing, farPointAt, invalidate, targetAt]);
 
   useFrame(() => {
     if (!ghost.current || !pulse.current) return;
 
     const { mode, inventory, settings } = useGameStore.getState();
     const canAct = mode === 'break' || settings.creativeMode || inventory > 0;
-    const at = hover.current && canAct ? targetAt(hover.current.x, hover.current.y) : null;
+    const at = hover.current && canAct && !farPointAt(hover.current.x, hover.current.y) ? targetAt(hover.current.x, hover.current.y) : null;
     if (at) showAt(ghost.current, at, mode, mode === 'build' ? 0.98 : 1.04, 0.5);
     else ghost.current.visible = false;
 

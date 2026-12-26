@@ -23,6 +23,8 @@ export interface SaveState {
   ownedPacks: PackId[];
   /** Missing in saves from before the town existed. */
   town: Town;
+  /** Whether the game was closed in the town. Missing in saves from before it could be built on. */
+  isTown: boolean;
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -96,6 +98,7 @@ export function parseSave(text: string): SaveState | null {
     settings,
     ownedPacks,
     town: parseTown(data.town, builds),
+    isTown: data.isTown === true,
   };
 }
 
@@ -103,6 +106,8 @@ export function parseSave(text: string): SaveState | null {
 export function applySave({ schemaVersion: _version, ...save }: SaveState) {
   const { blocks } = save.builds.find(({ id }) => id === save.currentBuildId)!;
   useGameStore.setState({ ...save, blocks, lastTurnable: null });
+  // Makes sure that every build has a plot.
+  if (save.isTown) useGameStore.getState().enterTown();
 }
 
 export function serializeGame(): string {
@@ -116,6 +121,7 @@ export function serializeGame(): string {
     settings: state.settings,
     ownedPacks: state.ownedPacks,
     town: state.town,
+    isTown: state.isTown,
   };
   return JSON.stringify(save);
 }

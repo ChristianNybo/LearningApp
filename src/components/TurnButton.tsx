@@ -1,13 +1,15 @@
 import { isTurnable } from '../blocks/catalog';
 import { useStrings } from '../i18n';
 import { turnableAt, useGameStore } from '../state/gameStore';
+import { useWorld } from '../state/world';
 import { TurnIcon } from './icons';
 
 /** Turns the stairs, roof or animal that was just placed. Hidden while there is nothing to turn. */
 export function TurnButton({ side }: { side: 'left' | 'right' }) {
   const strings = useStrings();
+  const { blocks } = useWorld();
   const isUseful = useGameStore(
-    ({ blocks, lastTurnable, mode, selectedBlock }) =>
+    ({ lastTurnable, mode, selectedBlock }) =>
       mode === 'build' && isTurnable(selectedBlock) && turnableAt(blocks, lastTurnable) !== undefined,
   );
   const turnLast = useGameStore((state) => state.turnLast);

@@ -62,6 +62,7 @@ test('damaged entries are skipped and the rest is kept', () => {
     settings: DEFAULT_SETTINGS,
     ownedPacks: [],
     town: [],
+    isTown: false,
   });
 });
 

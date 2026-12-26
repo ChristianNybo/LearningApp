@@ -23,7 +23,6 @@ import { SHAPES, type Shape } from '../blocks/shapes';
 import { fromKey, GROUND_Y } from '../state/grid';
 import { useGameStore } from '../state/gameStore';
 import { herd } from '../state/herd';
-import { useViewStore } from '../state/viewStore';
 import { useWorld } from '../state/world';
 import type { BlockType, Coordinates, Turn } from '../types';
 import { Heartbeat, Herd } from './Herd';
@@ -130,7 +129,7 @@ function BlockInstances({ kind, cells }: { kind: Kind; cells: Cell[] }) {
 export function Blocks() {
   const { blocks } = useWorld();
   const context = useGameStore((state) => state.currentBuildId);
-  const isTown = useViewStore((state) => state.isTown);
+  const isTown = useGameStore((state) => state.isTown);
   useLayoutEffect(() => herd.sync(blocks, `${context}/${isTown}`, performance.now()), [blocks, context, isTown]);
   const groups = useMemo(() => {
     const found = new Map<string, { kind: Kind; cells: Cell[] }>();

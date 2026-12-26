@@ -18,6 +18,15 @@ export interface HomeView {
   shiftY: number;
 }
 
+/** A town square is too small to hit when it is clearly farther away than on a single plate, and smaller than this. */
+const EASY_CELL_PX = 28;
+
+/** Whether a point is too far away to build on with a finger. */
+export function isTooFar(distance: number, plateDistance: number, height: number) {
+  const cell = height / (2 * Math.tan((CAMERA_FOV * Math.PI) / 360) * distance);
+  return distance > plateDistance * 1.35 && cell < EASY_CELL_PX;
+}
+
 /**
  * Finds the closest camera distance that shows the whole grid, or a town of another size, in the part of the
  * viewport that the HUD leaves free.
