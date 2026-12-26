@@ -78,15 +78,17 @@ export function Hud() {
   return (
     <div className="hud">
       <div ref={top} className="hud-top flex items-center justify-between">
-        <div
+        <button
           key={nudges}
-          role="status"
-          aria-label={isCreative ? strings.unlimitedBlocks : strings.blocksLeft(inventory)}
-          className={`flex h-12 items-center gap-2 rounded-full bg-white/90 px-4 text-2xl font-extrabold text-amber-700 tabular-nums shadow-md ${nudges > 0 ? 'nudge' : ''}`}
+          type="button"
+          onClick={() => void speech.speak(isCreative ? strings.haveUnlimited : strings.haveBlocks(inventory), strings.locale)}
+          className={`flex h-12 items-center gap-2 rounded-full bg-white/90 px-4 text-2xl font-extrabold text-amber-700 tabular-nums shadow-md active:scale-95 ${nudges > 0 ? 'nudge' : ''}`}
         >
           <BlockIcon />
-          <span aria-hidden>{isCreative ? '∞' : inventory}</span>
-        </div>
+          <span role="status" aria-label={isCreative ? strings.unlimitedBlocks : strings.blocksLeft(inventory)}>
+            <span aria-hidden>{isCreative ? '∞' : inventory}</span>
+          </span>
+        </button>
         <div className="flex gap-2">
           <button
             type="button"

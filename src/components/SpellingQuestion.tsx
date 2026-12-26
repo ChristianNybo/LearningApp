@@ -28,19 +28,21 @@ interface LetterBoxesProps {
   /** The box to fill next, or null when the word is finished. */
   next: number | null;
   onSay: (text: string) => void;
+  /** The letter that is being said right now. */
+  reading?: number | null;
 }
 
 /** The word in boxes. Letters that are showing can be tapped to hear them. */
-function LetterBoxes({ word, isShown, next, onSay }: LetterBoxesProps) {
+function LetterBoxes({ word, isShown, next, onSay, reading = null }: LetterBoxesProps) {
   return (
     <div className="flex justify-center gap-2">
       {[...word].map((letter, i) => (
         <button
           key={i}
           type="button"
-          disabled={!isShown(i)}
+          disabled={!isShown(i) || reading !== null}
           onClick={() => onSay(sayable(letter))}
-          className={`grid h-16 max-w-14 min-w-0 flex-1 place-items-center rounded-xl border-4 text-4xl font-black ${i === next ? 'border-dashed border-amber-400 bg-amber-50' : next === null ? 'border-green-600 text-green-700' : 'border-slate-200'}`}
+          className={`grid h-16 max-w-14 min-w-0 flex-1 place-items-center rounded-xl border-4 text-4xl font-black transition-transform ${i === reading ? 'reading scale-115 border-green-700 bg-green-700 text-white' : i === next ? 'border-dashed border-amber-400 bg-amber-50' : next === null ? 'border-green-600 text-green-700' : 'border-slate-200'}`}
         >
           {isShown(i) ? letter : ''}
         </button>
@@ -71,7 +73,12 @@ function FirstLetter({ challenge, onWrong, onSolved, onSay }: QuestionProps<Firs
   );
 }
 
-function FullWord({ challenge, onWrong, onSolved, onSay }: QuestionProps<FullWordChallenge>) {
+interface SpellingProps<T> extends QuestionProps<T> {
+  /** The letter of the finished word that is being said right now. */
+  reading: number | null;
+}
+
+function FullWord({ challenge, onWrong, onSolved, onSay, reading }: SpellingProps<FullWordChallenge>) {
   const { word, tiles } = challenge;
   /** Tiles used correctly so far, by position. */
   const [used, setUsed] = useState<number[]>([]);
@@ -88,7 +95,7 @@ function FullWord({ challenge, onWrong, onSolved, onSay }: QuestionProps<FullWor
     }
     setUsed([...used, tile]);
     setWrong([]);
-    if (used.length + 1 === word.text.length) onSolved(`${spoken}. ${sayable(word.text)}`);
+    if (used.length + 1 === word.text.length) onSolved(sayable(word.text), [...word.text].map(sayable));
     else onSay(spoken);
   };
 
@@ -101,6 +108,7 @@ function FullWord({ challenge, onWrong, onSolved, onSay }: QuestionProps<FullWor
           isShown={(i) => i < used.length}
           next={needed === undefined ? null : used.length}
           onSay={onSay}
+          reading={reading}
         />
         <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${tiles.length}, minmax(0, 1fr))` }}>
           {tiles.map((letter, i) => {
@@ -121,7 +129,7 @@ function FullWord({ challenge, onWrong, onSolved, onSay }: QuestionProps<FullWor
   );
 }
 
-export function SpellingQuestion(props: QuestionProps<SpellingChallenge>) {
+export function SpellingQuestion(props: SpellingProps<SpellingChallenge>) {
   const strings = useStrings();
   const { challenge, onWrong, onSolved, onSay } = props;
 

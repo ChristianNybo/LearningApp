@@ -26,6 +26,8 @@ export const daDK = {
   // HUD
   blocksLeft: (count: number) => `${count} klodser tilbage`,
   unlimitedBlocks: 'Ubegrænsede klodser',
+  haveBlocks: (count: number) => `Du har ${count} ${count === 1 ? 'klods' : 'klodser'}.`,
+  haveUnlimited: 'Du har lige så mange klodser, du vil.',
   home: 'Vis hele banen',
   turn: 'Drej',
   walkPad: 'Gå rundt',

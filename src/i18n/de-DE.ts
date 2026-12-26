@@ -28,6 +28,8 @@ export const deDE: Strings = {
   // HUD
   blocksLeft: (count) => `Noch ${blocks(count)}`,
   unlimitedBlocks: 'Unbegrenzt viele Klötze',
+  haveBlocks: (count) => `Du hast ${blocks(count)}.`,
+  haveUnlimited: 'Du hast so viele Klötze, wie du willst.',
   home: 'Die ganze Welt zeigen',
   turn: 'Drehen',
   walkPad: 'Herumlaufen',

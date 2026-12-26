@@ -97,3 +97,26 @@ test('a ceiling over the stairs lowers the head and then stops the child', () =>
   expect(eyeHeight(low, halfway)).toBeCloseTo(1.3);
   expect(walkAhead({ '8,0,9': 'woodstairs', '8,1,9': 'brick', '8,2,9': 'brick' }, 2).z).toBeGreaterThan(9);
 });
+
+test.each(['woodfence', 'whitefence', 'hedge', 'bars', 'gate', 'bardoor'] as const)('the child walks through %s, also two on top of each other', (fence) => {
+  const blocks: BlockMap = {};
+  for (let x = 0; x < 16; x++) blocks[`${x},0,5`] = blocks[`${x},1,5`] = fence;
+  let walker: Walker = { x: 8.5, z: 8.5, floor: 0 };
+  let lowest = Infinity;
+  for (let i = 0; i < 60; i++) {
+    walker = moveWalker(blocks, walker, 0, 0, 0.1);
+    lowest = Math.min(lowest, eyeHeight(blocks, walker));
+  }
+  expect(walker.z).toBeLessThan(4);
+  expect(walker.floor).toBe(0);
+  expect(lowest).toBe(1.5);
+});
+
+test('walls beside a fence still stop the child', () => {
+  const blocks: BlockMap = {};
+  for (let x = 0; x < 16; x++) for (const y of [0, 1]) blocks[`${x},${y},5`] = 'brick';
+  for (let x = 0; x < 16; x++) blocks[`${x},0,6`] = 'woodfence';
+  let walker: Walker = { x: 8.5, z: 8.5, floor: 0 };
+  for (let i = 0; i < 60; i++) walker = moveWalker(blocks, walker, 0, 0, 0.1);
+  expect(walker.z).toBeGreaterThan(6);
+});

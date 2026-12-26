@@ -6,7 +6,8 @@ import { Choices } from './Choices';
 export interface QuestionProps<C> {
   challenge: C;
   onWrong: (spoken?: string) => void;
-  onSolved: (spoken?: string) => void;
+  /** `letters` are said one by one before the rest. */
+  onSolved: (spoken?: string, letters?: string[]) => void;
   onSay: (text: string) => void;
 }
 

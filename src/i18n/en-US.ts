@@ -28,6 +28,8 @@ export const enUS: Strings = {
   // HUD
   blocksLeft: (count) => `${blocks(count)} left`,
   unlimitedBlocks: 'Unlimited blocks',
+  haveBlocks: (count) => `You have ${blocks(count)}.`,
+  haveUnlimited: 'You have as many blocks as you like.',
   home: 'Show the whole world',
   turn: 'Turn',
   walkPad: 'Walk around',

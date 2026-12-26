@@ -10,6 +10,9 @@ const MAX_NUMBER = 20;
 /** Wrong answers go up to three above the right one. */
 const MAX_CHOICE = MAX_NUMBER + 3;
 
+/** The phone's voice says how many blocks there are above this. */
+export const MAX_COUNTED = 30;
+
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 
 /**
@@ -31,6 +34,8 @@ export function allSentences(strings: Strings): Map<string, string> {
     strings.hunger.thanks,
     ...range(MIN_AMOUNT, MAX_NUMBER).flatMap((amount) => ANIMAL_TYPES.map((type) => strings.hunger.wants(type, amount))),
     strings.outOfBlocks,
+    strings.haveUnlimited,
+    ...range(0, MAX_COUNTED).map(strings.haveBlocks),
     strings.sequence,
     strings.most,
     strings.fewest,

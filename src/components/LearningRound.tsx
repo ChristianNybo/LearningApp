@@ -30,6 +30,8 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const isOpen = useRef(true);
   const challenge = round[index];
+  /** The letter of a finished word that is being said right now. */
+  const [reading, setReading] = useState<number | null>(null);
 
   const say = useCallback((text: string) => speech.speak(text, strings.locale), [strings]);
 
@@ -67,12 +69,25 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
   );
 
   const onSolved = useCallback(
-    async (spoken?: string) => {
+    async (spoken?: string, letters?: string[]) => {
       sfx.correct();
+      // Paid at once, so that closing early loses nothing.
+      if (index === round.length - 1) addBlocks(REWARD_BLOCKS);
+      if (letters) {
+        // First the letter that was tapped, then the whole word letter by letter.
+        await say(letters.at(-1)!);
+        await pause(350);
+        for (const [i, letter] of letters.entries()) {
+          if (!isOpen.current) return;
+          setReading(i);
+          await Promise.all([say(letter), pause(500)]);
+        }
+        setReading(null);
+        if (!isOpen.current) return;
+      }
       const praise = pickOne(strings.praise);
       await Promise.all([say(spoken ? `${spoken}! ${praise}` : praise), pause(1300)]);
       if (!isOpen.current) return;
-      if (index === round.length - 1) addBlocks(REWARD_BLOCKS);
       setIndex(index + 1);
     },
     [addBlocks, index, round.length, say, strings],
@@ -116,7 +131,7 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
         (isMath(challenge) ? (
           <MathQuestion key={challenge.id} challenge={challenge} onWrong={onWrong} onSolved={onSolved} onSay={say} />
         ) : (
-          <SpellingQuestion key={challenge.id} challenge={challenge} onWrong={onWrong} onSolved={onSolved} onSay={say} />
+          <SpellingQuestion key={challenge.id} challenge={challenge} reading={reading} onWrong={onWrong} onSolved={onSolved} onSay={say} />
         ))}
       {!challenge && (
         <button type="button" onClick={onClose} className="reward">

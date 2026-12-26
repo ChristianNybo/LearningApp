@@ -4,7 +4,7 @@ import { occupantOf } from '../blocks/space';
 import { walkHeight } from '../blocks/shapes';
 import { MAX_HEIGHT, toKey } from '../state/grid';
 import { PLATE_BOUNDS, type Bounds } from '../state/town';
-import type { BlockMap } from '../types';
+import type { BlockMap, BlockType } from '../types';
 
 /** Where the child stands in walking mode. `floor` is the height of the ground under their feet. */
 export interface Walker {
@@ -29,15 +29,15 @@ const EPSILON = 0.001;
 const OUTSIDE = 4;
 
 /**
- * Height of the top of a block where the child stands, or null if it is not in the way. Doors, flowers
- * and water can be walked through, so even a house with a single door block can be entered.
+ * Height of the top of a block where the child stands, or null if it is not in the way. Doors, flowers,
+ * water and fences can be walked through. Fences are only there to keep the animals in.
  */
 function topOf(blocks: BlockMap, [cx, cz]: Column, y: number, x: number, z: number): number | null {
   const block = occupantOf(blocks, { x: cx, y, z: cz })?.block;
   if (block === undefined) return null;
   const { isPassable, shape, model } = traitsOf(typeOf(block));
-  if (isPassable) return null;
-  // Too high to step onto, so that a fence keeps the child out and animals are not climbed.
+  if (isPassable || model === 'fence') return null;
+  // Too high to step onto, so that animals are not climbed.
   if (model) return y + MODEL_HEIGHT;
   if (!shape) return y + 1;
   // Next to the block, its nearest edge counts.
@@ -129,6 +129,12 @@ export function moveWalker(
   return moved;
 }
 
+/** Nothing to duck under, such as a fence on top of another. */
+function isLight(type: BlockType) {
+  const { isPlant, model } = traitsOf(type);
+  return isPlant === true || model === 'fence';
+}
+
 /** Eye height above the floor. Ducks under anything low, such as the block above a door. */
 export function eyeHeight(blocks: BlockMap, { x, z, floor }: Walker): number {
   let room = EYE_HEIGHT + HEADROOM;
@@ -141,7 +147,7 @@ export function eyeHeight(blocks: BlockMap, { x, z, floor }: Walker): number {
     if (isWall) continue;
     for (let y = feet + 1; y < floor + room; y++) {
       const above = blocks[toKey({ x: column[0], y, z: column[1] })];
-      if (above !== undefined && y >= floor + BODY_HEIGHT && !traitsOf(typeOf(above)).isPlant) room = y - floor;
+      if (above !== undefined && y >= floor + BODY_HEIGHT && !isLight(typeOf(above))) room = y - floor;
     }
   }
   return room - HEADROOM;
