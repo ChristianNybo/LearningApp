@@ -33,7 +33,12 @@ export function Hud() {
   const [isLearning, setIsLearning] = useState(false);
   const closeLearning = useCallback(() => setIsLearning(false), []);
   const [isParentOpen, setIsParentOpen] = useState(false);
-  const openParent = useCallback(() => setIsParentOpen(true), []);
+  // The menus show pictures of the builds, with the animals where they are now.
+  const settleAnimals = useGameStore((state) => state.settleAnimals);
+  const openParent = useCallback(() => {
+    settleAnimals();
+    setIsParentOpen(true);
+  }, [settleAnimals]);
   const closeParent = useCallback(() => setIsParentOpen(false), []);
   const [isChoosing, setIsChoosing] = useState(false);
   const closeBuilds = useCallback(() => setIsChoosing(false), []);
@@ -93,7 +98,10 @@ export function Hud() {
           <button
             type="button"
             aria-label={strings.builds.button}
-            onClick={() => setIsChoosing(true)}
+            onClick={() => {
+              settleAnimals();
+              setIsChoosing(true);
+            }}
             className="grid size-12 place-items-center rounded-full bg-white/90 text-green-700 shadow-md active:scale-95"
           >
             <BuildsIcon />

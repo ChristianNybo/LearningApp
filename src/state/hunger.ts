@@ -30,6 +30,8 @@ interface HungerState {
   feeding: HungryAnimal | null;
   /** Forgets animals that are no longer there. */
   keep: (animals: Animal[]) => void;
+  /** Follows animals that have got another key. */
+  rehome: (homes: Map<string, string>) => void;
   /** Makes another animal hungry if it is time for it. */
   tick: (animals: Animal[], maxAmount: number, now: number) => void;
   /** Starts feeding an animal. Returns false if it is not hungry. */
@@ -52,6 +54,15 @@ export function createHunger(random: () => number = Math.random) {
       const { hungry } = get();
       const left = hungry.filter(({ key, type }) => animals.some((animal) => animal.key === key && animal.type === type));
       if (left.length < hungry.length) set({ hungry: left });
+    },
+
+    rehome: (homes) => {
+      const follow = <T extends Animal>(animal: T): T => ({ ...animal, key: homes.get(animal.key) ?? animal.key });
+      const full = [...fullUntil].map(([key, until]) => [homes.get(key) ?? key, until] as const);
+      fullUntil.clear();
+      for (const [key, until] of full) fullUntil.set(key, until);
+      const { hungry, feeding } = get();
+      set({ hungry: hungry.map(follow), feeding: feeding && follow(feeding) });
     },
 
     tick: (animals, maxAmount, now) => {

@@ -2,7 +2,7 @@ import { traitsOf } from '../blocks/catalog';
 import { placed, turnOf, typeOf } from '../blocks/placed';
 import { cellsOf, occupantOf } from '../blocks/space';
 import type { BlockMap, BlockType, Coordinates, Turn } from '../types';
-import { fromKey, GRID_SIZE, MAX_HEIGHT, toKey } from './grid';
+import { fromKey, isInBounds, isSamePlate, MAX_HEIGHT, toKey } from './grid';
 
 const STEP_MS = 1100;
 /** Heavy, tall and short-legged animals take their time. */
@@ -19,7 +19,7 @@ interface Position {
   turn: Turn;
 }
 
-/** An animal that is out for a walk. Its home is the cell it is saved in, and where it starts next time. */
+/** An animal that is out for a walk. Its home is the cell it has in the game state, which catches up in `settled`. */
 export interface Wanderer extends Position {
   home: string;
   type: BlockType;
@@ -45,7 +45,6 @@ export interface Pose extends Coordinates {
 export const FORWARD: Record<Turn, readonly [dx: number, dz: number]> = { 0: [0, 1], 1: [1, 0], 2: [0, -1], 3: [-1, 0] };
 
 const isAnimal = (type: BlockType) => traitsOf(type).isAnimal === true;
-const plateOf = (n: number) => Math.floor(n / GRID_SIZE);
 
 /** Whether an animal can walk on top of a block. Fences, stairs and plants do not count. */
 function isFloor(type: BlockType) {
@@ -53,12 +52,19 @@ function isFloor(type: BlockType) {
   return !model && !shape && !isPlant && !isPassable;
 }
 
+/** Steps to a place near by, nearest first. Enough to get the longest animal off an edge. */
+const NEARBY = [-2, -1, 0, 1, 2]
+  .flatMap((dx) => [-2, -1, 0, 1, 2].map((dz) => ({ dx, dz })))
+  .sort((a, b) => Math.hypot(a.dx, a.dz) - Math.hypot(b.dx, b.dz));
+
 export function createHerd(random: () => number = Math.random) {
   const animals = new Map<string, Wanderer>();
   /** Everything that never moves by itself. */
   let scenery: BlockMap = {};
   /** Which animal fills a cell, by its home. */
   const filled = new Map<string, string>();
+  /** Where animals can walk. Heights do not matter here. */
+  let isInside: (cell: Coordinates) => boolean = isInBounds;
   let context = '';
   /** Changes whenever an animal is somewhere else. */
   let version = 0;
@@ -81,18 +87,13 @@ export function createHerd(random: () => number = Math.random) {
     version++;
   }
 
-  const isFree = (cell: Coordinates, { home }: Wanderer) => {
+  const isClear = (cell: Coordinates, { home }: Wanderer) => {
     const key = toKey(cell);
-    const start = fromKey(home);
-    return (
-      cell.y >= 0 &&
-      cell.y < MAX_HEIGHT &&
-      plateOf(cell.x) === plateOf(start.x) &&
-      plateOf(cell.z) === plateOf(start.z) &&
-      scenery[key] === undefined &&
-      (filled.get(key) ?? home) === home
-    );
+    return cell.y >= 0 && cell.y < MAX_HEIGHT && scenery[key] === undefined && (filled.get(key) ?? home) === home;
   };
+  /** An animal that is partly outside already can still walk in. */
+  const isFree = (cell: Coordinates, animal: Wanderer) =>
+    isClear(cell, animal) && (isInside(cell) || filled.get(toKey(cell)) === animal.home);
 
   /** Whether an animal can walk to a place without leaving its level or stepping on anyone. */
   function canStand(animal: Wanderer, { at, turn }: Position, child: Coordinates | null) {
@@ -149,6 +150,20 @@ export function createHerd(random: () => number = Math.random) {
     animal.restUntil = now + animal.duration + between(1000, 5000);
   }
 
+  /** The nearest place to save an animal, where it is whole on one plate. */
+  function savedPlace(animal: Wanderer, taken: Set<string>): Coordinates {
+    const { type, turn, at } = animal;
+    const isGood = (place: Coordinates) => {
+      const cells = cellsOf(type, turn, place);
+      return cells.every((cell) => isSamePlate(cell, cells[0]!) && !taken.has(toKey(cell))) && canStand(animal, { at: place, turn }, null);
+    };
+    // Standing on one plate is always fine, also in a place it could not walk to.
+    const own = cellsOf(type, turn, at);
+    if (own.every((cell) => isSamePlate(cell, own[0]!) && !taken.has(toKey(cell)))) return at;
+    const near = NEARBY.map(({ dx, dz }) => ({ x: at.x + dx, y: at.y, z: at.z + dz })).find(isGood);
+    return near ?? at;
+  }
+
   function goHome() {
     filled.clear();
     for (const animal of animals.values()) {
@@ -179,8 +194,45 @@ export function createHerd(random: () => number = Math.random) {
   return {
     living,
 
+    /**
+     * The blocks with every animal saved where it is now, and the old homes with their new ones.
+     * Null if nothing has moved.
+     */
+    settled(blocks: BlockMap): { blocks: BlockMap; homes: Map<string, string> } | null {
+      const out = Object.keys(blocks).filter((key) => animals.get(key)?.type === typeOf(blocks[key]!));
+      const homes = new Map<string, string>();
+      const next = { ...blocks };
+      const taken = new Set<string>();
+      let hasChanged = false;
+      for (const key of out) delete next[key];
+      for (const key of out) {
+        const animal = animals.get(key)!;
+        const place = savedPlace(animal, taken);
+        for (const cell of cellsOf(animal.type, animal.turn, place)) taken.add(toKey(cell));
+        const block = placed(animal.type, animal.turn);
+        next[toKey(place)] = block;
+        homes.set(key, toKey(place));
+        hasChanged ||= key !== toKey(place) || block !== blocks[key];
+      }
+      return hasChanged ? { blocks: next, homes } : null;
+    },
+
+    /** Gives animals new homes without moving them. */
+    rehome(homes: Map<string, string>) {
+      const all = [...animals.values()];
+      animals.clear();
+      for (const animal of all) {
+        animal.home = homes.get(animal.home) ?? animal.home;
+        animals.set(animal.home, animal);
+      }
+      filled.clear();
+      all.forEach(fill);
+      version++;
+    },
+
     /** Takes in what has been built since last time. Animals start at home in a new context, such as another build. */
-    sync(blocks: BlockMap, newContext: string, now: number) {
+    sync(blocks: BlockMap, newContext: string, now: number, inside: (cell: Coordinates) => boolean = isInBounds) {
+      isInside = inside;
       if (newContext !== context) animals.clear();
       context = newContext;
       scenery = {};
@@ -202,7 +254,7 @@ export function createHerd(random: () => number = Math.random) {
       filled.clear();
       let isCrowded = false;
       for (const animal of animals.values()) {
-        isCrowded ||= cellsOf(animal.type, animal.turn, animal.at).some((cell) => !isFree(cell, animal));
+        isCrowded ||= cellsOf(animal.type, animal.turn, animal.at).some((cell) => !isClear(cell, animal));
         fill(animal);
       }
       if (isCrowded) goHome();
@@ -211,7 +263,7 @@ export function createHerd(random: () => number = Math.random) {
       // The floor under an animal may be gone.
       for (const animal of animals.values()) {
         let { at } = animal;
-        const hasRoom = (y: number) => cellsOf(animal.type, animal.turn, { ...at, y }).every((cell) => isFree(cell, animal));
+        const hasRoom = (y: number) => cellsOf(animal.type, animal.turn, { ...at, y }).every((cell) => isClear(cell, animal));
         if (toKey(at) === animal.home) continue;
         while (hasRoom(at.y - 1)) at = { ...at, y: at.y - 1 };
         if (at !== animal.at) move(animal, { at, turn: animal.turn }, now, FALL_MS);
@@ -304,6 +356,7 @@ export function createHerd(random: () => number = Math.random) {
       animals.clear();
       filled.clear();
       scenery = {};
+      isInside = isInBounds;
       context = '';
       known = new WeakMap();
       version++;

@@ -5,9 +5,10 @@ import { occupantOf } from '../blocks/space';
 import { placed, typeOf } from '../blocks/placed';
 import { fromKey, GROUND_Y, isInBounds, toKey } from './grid';
 import { herd } from './herd';
+import { useHungerStore } from './hunger';
 import { dropOnto, findSpot, turned, turnToFit, type IsInside } from './placement';
 import { DEFAULT_SETTINGS } from './settings';
-import { arrangeTown, isInWorld, isOnPlate, nextFreePlot, saveTown, townWorld } from './town';
+import { arrangeTown, isInWorld, nextFreePlot, saveTown, townWorld } from './town';
 
 export const STARTING_BLOCKS = 20;
 export const MAX_BUILDS = 30;
@@ -58,6 +59,8 @@ interface GameState {
   openBuild: (id: number) => void;
   /** Removes a build and returns its blocks to the pool. */
   deleteBuild: (id: number) => void;
+  /** Gives every animal its place in the game state where it is now. */
+  settleAnimals: () => void;
   /** Shows all builds together, each on its own plot. */
   enterTown: () => void;
   /** Adds an empty plate to the town. */
@@ -112,12 +115,19 @@ export function areaOf(state: GameState): Area {
   const canStart = builds.length < MAX_BUILDS || spareBuild(builds, town) !== undefined;
   return {
     blocks: world.blocks,
-    isInside: (cell) => isInWorld(world, cell) && (canStart || isOnPlate(town, currentBuildId, cell)),
+    isInside: (cell) => isInWorld(world, cell) && (canStart || world.isOnPlate(cell)),
     save: (blocks) => {
       const saved = saveTown(world.blocks, blocks, { town, builds, currentBuildId }, startBuild);
       return { ...saved, blocks: saved.builds.find(({ id }) => id === currentBuildId)!.blocks };
     },
   };
+}
+
+/** The game with every animal where it is now. This is what gets saved. */
+export function settledGame(state: GameState): GameState {
+  const { blocks, save } = areaOf(state);
+  const settled = herd.settled(blocks);
+  return settled ? { ...state, ...save(settled.blocks) } : state;
 }
 
 export const useGameStore = create<GameState>()((set, get) => ({
@@ -235,6 +245,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   startNewBuild: () => {
+    get().settleAnimals();
     const { town } = get();
     const builds = currentBuilds(get());
     const empty = builds.find(isEmpty);
@@ -262,12 +273,14 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   openBuild: (id) => {
+    get().settleAnimals();
     const builds = currentBuilds(get());
     const build = builds.find((item) => item.id === id);
     if (build) set({ builds, currentBuildId: id, blocks: build.blocks, isTown: false, lastTurnable: null });
   },
 
   deleteBuild: (id) => {
+    get().settleAnimals();
     const { inventory, settings, currentBuildId, town } = get();
     const builds = currentBuilds(get());
     const removed = builds.find((build) => build.id === id);
@@ -286,7 +299,20 @@ export const useGameStore = create<GameState>()((set, get) => ({
     });
   },
 
+  settleAnimals: () => {
+    const { blocks, save } = areaOf(get());
+    const settled = herd.settled(blocks);
+    if (!settled) return;
+    const { homes } = settled;
+    const { lastTurnable } = get();
+    // They keep walking from where they are, and stay just as hungry.
+    herd.rehome(homes);
+    useHungerStore.getState().rehome(homes);
+    set({ ...save(settled.blocks), lastTurnable: lastTurnable === null ? null : (homes.get(lastTurnable) ?? lastTurnable) });
+  },
+
   enterTown: () => {
+    get().settleAnimals();
     const builds = currentBuilds(get());
     set({ builds, town: arrangeTown(get().town, builds, get().currentBuildId), isTown: true, lastTurnable: null });
   },
@@ -301,6 +327,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   swapPlots: (a, b) => {
+    get().settleAnimals();
     const { town } = get();
     set({ town: town.map((id, plot) => (plot === a ? (town[b] ?? null) : plot === b ? (town[a] ?? null) : id)), lastTurnable: null });
   },

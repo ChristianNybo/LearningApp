@@ -127,10 +127,11 @@ function BlockInstances({ kind, cells }: { kind: Kind; cells: Cell[] }) {
 }
 
 export function Blocks() {
-  const { blocks } = useWorld();
+  const world = useWorld();
+  const { blocks } = world;
   const context = useGameStore((state) => state.currentBuildId);
   const isTown = useGameStore((state) => state.isTown);
-  useLayoutEffect(() => herd.sync(blocks, `${context}/${isTown}`, performance.now()), [blocks, context, isTown]);
+  useLayoutEffect(() => herd.sync(blocks, `${context}/${isTown}`, performance.now(), world.isOnPlate), [blocks, context, isTown, world]);
   const groups = useMemo(() => {
     const found = new Map<string, { kind: Kind; cells: Cell[] }>();
     for (const [key, block] of Object.entries(blocks)) {

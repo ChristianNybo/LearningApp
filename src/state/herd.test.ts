@@ -1,9 +1,10 @@
 import { beforeEach, expect, test } from 'vitest';
 import { cellsOf, occupantOf } from '../blocks/space';
-import { typeOf } from '../blocks/placed';
+import { turnOf, typeOf } from '../blocks/placed';
 import type { BlockMap, BlockType } from '../types';
 import { useGameStore } from './gameStore';
-import { fromKey, isInBounds, toKey } from './grid';
+import { fromKey, isInBounds, isSamePlate, toKey } from './grid';
+import { applySave, parseSave, serializeGame } from './persistence';
 import { createHerd, herd } from './herd';
 
 /** The same "random" numbers every time. */
@@ -68,11 +69,33 @@ test('animals stay on the plate, and on the level they were placed on', () => {
   expect([...levels].sort()).toEqual(['monkey 1', 'pig 0']);
 });
 
-test('in a town, an animal stays on its own plate', () => {
-  run({ '-1,0,20': 'pig' }, 4, 20, (now) => {
-    const { x, z } = fromKey(spots(now)[0]![0]);
-    expect(x >= -16 && x < 0 && z >= 16 && z < 32).toBe(true);
-  });
+test('in a town, animals walk from plate to plate, but not into gaps, and are saved whole on one plate', () => {
+  // Plates at (0, 0), (16, 0) and (0, 16). The one at (16, 16) is missing.
+  const isInside = ({ x, z }: { x: number; z: number }) => x >= 0 && z >= 0 && x < 32 && z < 32 && !(x >= 16 && z >= 16);
+  const blocks: BlockMap = { '8,0,8': 'elephant', '3,0,3': 'pig', '20,0,5': 'lion', '14,0,14': 'crocodile' };
+  const animals = createHerd(seeded(6));
+  animals.sync(blocks, 'town', 0, isInside);
+  const plates = new Set<string>();
+  const wrong: string[] = [];
+  let across = 0;
+  const cells = (map: BlockMap) => Object.entries(map).map(([key, block]) => cellsOf(typeOf(block), turnOf(block), fromKey(key)));
+  for (let now = 0; now < 60 * 60_000; now += 500) {
+    animals.tick(now, null);
+    const living = animals.living(blocks).blocks;
+    for (const own of cells(living)) {
+      if (!own.every(isInside)) wrong.push(`outside at ${now}`);
+      if (!own.every((cell) => isSamePlate(cell, own[0]!))) across++;
+    }
+    for (const [key, block] of Object.entries(living)) plates.add(`${typeOf(block)} ${Math.floor(fromKey(key).x / 16)},${Math.floor(fromKey(key).z / 16)}`);
+    const saved = animals.settled(blocks)?.blocks ?? blocks;
+    const all = cells(saved);
+    if (all.length !== 4) wrong.push(`lost at ${now}`);
+    if (!all.every((own) => own.every((cell) => isInside(cell) && isSamePlate(cell, own[0]!)))) wrong.push(`split at ${now}`);
+    if (new Set(all.flat().map(toKey)).size !== all.flat().length) wrong.push(`overlap at ${now}`);
+  }
+  expect(wrong).toEqual([]);
+  expect(across).toBeGreaterThan(0);
+  expect(plates.size).toBeGreaterThan(8);
 });
 
 test('animals do not walk into the child', () => {
@@ -111,6 +134,29 @@ test('the save keeps the home, and an animal is removed where it is', () => {
   expect(store().breakBlock({ x: 5, y: 0, z: 5 })).toBe(false);
   expect(store().breakBlock(fromKey(place))).toBe(true);
   expect(store().blocks).toEqual({});
+});
+
+test('the game is saved with animals where they are, and they go on from there', () => {
+  const store = useGameStore.getState;
+  herd.reset();
+  useGameStore.setState({ blocks: { '8,0,8': 'pig', '3,0,3': 'wood' }, builds: [{ id: 1, blocks: {} }], currentBuildId: 1, isTown: false });
+  let now = 0;
+  const walk = () => {
+    herd.sync(store().blocks, 'game', now);
+    for (let i = 0; i < 400; i++) herd.tick((now += 250), null);
+  };
+  walk();
+  const living = herd.living(store().blocks).blocks;
+  expect(living['8,0,8']).toBeUndefined();
+  expect(parseSave(serializeGame())!.builds[0]!.blocks).toEqual(living);
+  // Saving does not disturb the game, and settling does not move anyone.
+  expect(store().blocks['8,0,8']).toBe('pig');
+  store().settleAnimals();
+  expect(store().blocks).toEqual(living);
+  expect(herd.living(store().blocks).blocks).toEqual(living);
+  applySave(parseSave(serializeGame())!);
+  herd.sync(store().blocks, 'game', now);
+  expect(herd.living(store().blocks).blocks).toEqual(living);
 });
 
 test('building on an empty home gives the animal a new home, and it is not in the way anywhere else', () => {

@@ -1,7 +1,8 @@
+import { herd } from './herd';
 import { BLOCK_TYPES, type BlockMap, type BlockType, type Build, type Coordinates, type GameSettings, type PlacedBlock, type Town } from '../types';
 import { availableBlocks, isTurnable, PACK_IDS, traitsOf, type PackId } from '../blocks/catalog';
 import { typeOf } from '../blocks/placed';
-import { currentBuilds, STARTING_BLOCKS, useGameStore } from './gameStore';
+import { currentBuilds, settledGame, STARTING_BLOCKS, useGameStore } from './gameStore';
 import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
 import { parseSettings } from './settings';
 import { TOWN_COLUMNS, TOWN_ROWS } from './town';
@@ -12,6 +13,9 @@ export const BACKUP_KEY = 'learning-app:save-backup';
 const SAVE_DELAY_MS = 300;
 
 /** Also the content of a backup file. Version 1 had a single `blocks` map instead of builds. */
+/** How often the places of the animals are saved. */
+const ANIMALS_MS = 5000;
+
 export interface SaveState {
   schemaVersion: 2;
   builds: Build[];
@@ -105,13 +109,14 @@ export function parseSave(text: string): SaveState | null {
 /** Replaces the whole game with a save. */
 export function applySave({ schemaVersion: _version, ...save }: SaveState) {
   const { blocks } = save.builds.find(({ id }) => id === save.currentBuildId)!;
+  herd.reset();
   useGameStore.setState({ ...save, blocks, lastTurnable: null });
   // Makes sure that every build has a plot.
   if (save.isTown) useGameStore.getState().enterTown();
 }
 
 export function serializeGame(): string {
-  const state = useGameStore.getState();
+  const state = settledGame(useGameStore.getState());
   const save: SaveState = {
     schemaVersion: 2,
     builds: currentBuilds(state),
@@ -147,9 +152,9 @@ export function loadGame(storage: Storage): boolean {
   }
 }
 
-export function saveGame(storage: Storage) {
+export function saveGame(storage: Storage, text = serializeGame()) {
   try {
-    storage.setItem(SAVE_KEY, serializeGame());
+    storage.setItem(SAVE_KEY, text);
   } catch {
     // Storage is full or blocked. The game still works, it just cannot be saved.
   }
@@ -166,12 +171,17 @@ export function startPersistence() {
   loadGame(storage);
 
   let timer: number | undefined;
+  let last = serializeGame();
   const flush = () => {
-    if (timer === undefined) return;
     window.clearTimeout(timer);
-    timer = undefined;
-    saveGame(storage);
+    const text = serializeGame();
+    // Another tab may have saved since, so never write without a change here.
+    if (text === last) return;
+    last = text;
+    saveGame(storage, text);
   };
+  // Animals walk around without telling anyone.
+  window.setInterval(() => document.hidden || flush(), ANIMALS_MS);
   const saved = ['blocks', 'builds', 'currentBuildId', 'inventory', 'selectedBlock', 'settings', 'ownedPacks', 'town'] as const;
   useGameStore.subscribe((now, before) => {
     if (saved.every((key) => now[key] === before[key])) return;

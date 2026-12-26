@@ -1,7 +1,7 @@
 import type { Build, BlockMap, Coordinates, Town } from '../types';
 import { traitsOf } from '../blocks/catalog';
 import { typeOf } from '../blocks/placed';
-import { fromKey, GRID_SIZE, GROUND_Y, MAX_HEIGHT, toKey } from './grid';
+import { fromKey, GRID_SIZE, GROUND_Y, isInBounds, MAX_HEIGHT, toKey } from './grid';
 
 /** The town is a map of plots, read row by row. Rows go from far away (-z) towards the child. */
 export const TOWN_COLUMNS = 4;
@@ -43,6 +43,8 @@ export interface World {
   maxZ: number;
   /** Neighbouring plots around a single plate, as steps in x and z. */
   neighbours: { dx: number; dz: number }[];
+  /** Whether a cell belongs to a plate that is shown, and not to a gap between them. */
+  isOnPlate: (cell: Coordinates) => boolean;
 }
 
 export type Bounds = Pick<World, 'minX' | 'minZ' | 'maxX' | 'maxZ'>;
@@ -116,7 +118,7 @@ export function townWorld(town: Town, builds: Build[], currentBuildId: number): 
     bounds.maxX = Math.max(bounds.maxX, offsetX + GRID_SIZE);
     bounds.maxZ = Math.max(bounds.maxZ, offsetZ + GRID_SIZE);
   });
-  return { ...bounds, blocks, neighbours: [] };
+  return { ...bounds, blocks, neighbours: [], isOnPlate: (cell) => isOnPlate(town, currentBuildId, cell) };
 }
 
 const SIDES = [
@@ -154,5 +156,5 @@ export function plateWorld(blocks: BlockMap, town: Town, builds: Build[], curren
       if (block) strips[toKey({ x: x + dx * GRID_SIZE, y: GROUND_Y, z: z + dz * GRID_SIZE })] = typeOf(block);
     }
   }
-  return { ...PLATE_BOUNDS, blocks: neighbours.length ? { ...blocks, ...strips } : blocks, neighbours };
+  return { ...PLATE_BOUNDS, blocks: neighbours.length ? { ...blocks, ...strips } : blocks, neighbours, isOnPlate: isInBounds };
 }

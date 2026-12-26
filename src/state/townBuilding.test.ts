@@ -6,6 +6,7 @@ import { areaOf, currentBuilds, MAX_BUILDS, useGameStore } from './gameStore';
 import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
 import { herd } from './herd';
 import { parseSave, applySave, serializeGame } from './persistence';
+import { getWorld } from './world';
 import { DEFAULT_SETTINGS } from './settings';
 
 const game = () => useGameStore.getState();
@@ -99,13 +100,20 @@ test('random building all over the town loses nothing', () => {
   let now = 0;
   for (let i = 0; i < 1500; i++) {
     const { blocks } = areaOf(game());
-    herd.sync(blocks, 'town', (now += 900));
+    herd.sync(blocks, `${game().currentBuildId}/${game().isTown}`, (now += 900), getWorld().isOnPlate);
     herd.tick(now, null);
     const action = random();
     if (action < 0.65) {
       useGameStore.setState({ selectedBlock: BLOCK_TYPES[pick(BLOCK_TYPES.length)]! });
       game().placeBlock({ x: pick(34) - 1, y: pick(4) - 1, z: pick(34) - 1 }, pick(4) as 0 | 1 | 2 | 3);
     } else if (action < 0.75) game().turnLast();
+    else if (action < 0.77) game().settleAnimals();
+    else if (action < 0.78) applySave(parseSave(serializeGame())!);
+    else if (action < 0.785) game().swapPlots(pick(6), pick(6));
+    else if (action < 0.79) {
+      game().openBuild(1 + pick(3));
+      game().enterTown();
+    }
     else {
       const keys = Object.keys(herd.living(blocks).blocks);
       if (keys.length) game().breakBlock(fromKey(keys[pick(keys.length)]!));
@@ -115,6 +123,7 @@ test('random building all over the town loses nothing', () => {
     if (total + game().inventory !== 5002) mistakes.push(`${i}: ${total} blocks and ${game().inventory} left`);
     if (total !== count(areaOf(game()).blocks)) mistakes.push(`${i}: the town does not show everything`);
   }
+  game().settleAnimals();
   for (const { id, blocks } of currentBuilds(game())) {
     for (const key of Object.keys(blocks)) {
       const cell = fromKey(key);
@@ -122,6 +131,6 @@ test('random building all over the town loses nothing', () => {
     }
   }
   expect(mistakes).toEqual([]);
-  expect(game().builds.length).toBe(4);
+  expect(game().builds.length).toBeGreaterThanOrEqual(4);
   expect(parseSave(serializeGame())!.builds).toEqual(currentBuilds(game()));
 }, 20_000);
