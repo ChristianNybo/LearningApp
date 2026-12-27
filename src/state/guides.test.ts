@@ -1,7 +1,8 @@
 import { beforeEach, expect, test } from 'vitest';
 import { availableBlocks, traitsOf } from '../blocks/catalog';
-import { ghostsOf, GUIDE_IDS, GUIDES, openGhosts, sizeOf } from '../blocks/guides';
+import { ghostsOf, GUIDE_IDS, GUIDE_SHELVES, GUIDES, openGhosts, sizeOf } from '../blocks/guides';
 import { typeOf } from '../blocks/placed';
+import { linksOf } from '../blocks/links';
 import { currentBuilds, guideOf, useGameStore } from './gameStore';
 import { fromKey, isInBounds, toKey } from './grid';
 import { herd } from './herd';
@@ -111,4 +112,26 @@ test('in the town, unfinished models are shown but left alone', () => {
   expect(game().breakBlock({ x: 24, y: 0, z: 8 })).toBe(false);
   expect(game().placeBlock({ x: 2, y: 0, z: 2 })).toBe(true);
   expect(currentBuilds(game())[1]!.guide).toBe('tree');
+});
+
+test('the models in a tab start with the smallest', () => {
+  for (const ids of Object.values(GUIDE_SHELVES)) {
+    const sizes = ids.map(sizeOf);
+    expect(sizes).toEqual([...sizes].sort((a, b) => a - b));
+  }
+});
+
+test.each(['penguins', 'savanna', 'crocodiles', 'farmyard', 'monkeys'] as const)('%s has a closed fence with room for the largest animal', (id) => {
+  const blocks = GUIDES[id];
+  const inside = new Set(['8,0,9']);
+  for (const key of inside) {
+    const { x, y, z } = fromKey(key);
+    expect(x > 4 && x < 12 && z > 4 && z < 11).toBe(true);
+    for (const next of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]].map(([a, b]) => `${a},${y},${b}`)) {
+      if (!blocks[next]) inside.add(next);
+    }
+  }
+  for (const x of [7, 8]) for (const z of [8, 9, 10]) if (id !== 'crocodiles' || z !== 8) expect(inside.has(`${x},0,${z}`)).toBe(true);
+  // The door joins the fence on both sides.
+  expect(linksOf(blocks, typeOf(blocks['8,0,11']!), { x: 8, y: 0, z: 11 })).toBe(10);
 });

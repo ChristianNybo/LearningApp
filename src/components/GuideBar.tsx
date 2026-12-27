@@ -36,7 +36,7 @@ export function GuideBar({ guide }: { guide: GuideId }) {
               aria-label={strings.guide.left(strings.blocks[type], left)}
               aria-pressed={isSelected}
               onClick={() => selectBlock(type)}
-              className={`flex h-14 min-w-16 flex-1 items-center justify-center gap-1 rounded-xl border-4 ${isSelected ? 'border-green-700 bg-green-100' : 'border-transparent'} ${miss?.type === type && !isSelected ? 'hint bg-amber-100' : ''} ${left === 0 ? 'opacity-50' : ''}`}
+              className={`flex h-14 min-w-20 flex-1 items-center justify-center gap-1 rounded-xl border-4 ${isSelected ? 'border-green-700 bg-green-100' : 'border-transparent'} ${miss?.type === type && !isSelected ? 'hint bg-amber-100' : ''} ${left === 0 ? 'opacity-50' : ''}`}
             >
               <img src={blockIcon(type)} alt="" draggable={false} className="size-9 max-w-none" />
               <span aria-hidden className="text-xl font-black text-slate-700 tabular-nums">
