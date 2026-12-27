@@ -95,7 +95,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] An animal behind a fence can be tapped between the bars, and *Fjern* removes a large one from any side.
 
 **Models**
-- [ ] *Model* in the picture menu offers models with the number of blocks each one takes, in three tabs: buildings, dinosaurs and zoo. The model shows as see-through blocks on a new plate.
+- [ ] *Model* in the picture menu offers models with the number of blocks each one takes, in four tabs: buildings, dinosaurs, dragons and zoo. The model shows as see-through blocks on a new plate.
 - [ ] Only the right block fits, from the bottom layer up, and each costs one block. A wrong one costs nothing: the voice names the right one, and it pulses in the row.
 - [ ] The blocks of a model can be used even if their pack has not been bought. The numbers show how many are missing.
 - [ ] A finished model is celebrated, and is then a build like any other. An unfinished one is still there after closing the game.

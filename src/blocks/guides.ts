@@ -6,11 +6,17 @@ import { typeOf } from './placed';
 export const GUIDE_SHELVES = {
   builds: ['tree', 'robot', 'rocket', 'boat', 'house', 'castle'],
   dinosaurs: ['egg', 'pterosaur', 'stegosaurus', 'longneck', 'trex', 'triceratops'],
+  dragons: ['babydragon', 'treasuredragon', 'seadragon', 'threeheads', 'icedragon', 'firedragon'],
   zoo: ['zoogate', 'penguins', 'savanna', 'crocodiles', 'farmyard', 'monkeys'],
 } as const;
 export type GuideShelf = keyof typeof GUIDE_SHELVES;
 export const SHELF_IDS = Object.keys(GUIDE_SHELVES) as GuideShelf[];
-export const GUIDE_IDS = [...GUIDE_SHELVES.builds, ...GUIDE_SHELVES.dinosaurs, ...GUIDE_SHELVES.zoo] as const;
+export const GUIDE_IDS = [
+  ...GUIDE_SHELVES.builds,
+  ...GUIDE_SHELVES.dinosaurs,
+  ...GUIDE_SHELVES.dragons,
+  ...GUIDE_SHELVES.zoo,
+] as const;
 export type GuideId = (typeof GUIDE_IDS)[number];
 
 type Put = (block: PlacedBlock, x: number, y: number, z: number) => void;
@@ -31,7 +37,7 @@ const AROUND = [
   [-1, 0, ':3'],
 ] as const;
 
-/** One slice of an animal seen from its side, from the top row down to the ground. A dot is empty. */
+/** One slice of an animal seen from its side or front, from the top row down to the ground. A dot is empty. */
 function slice(put: Put, z: number, x0: number, colors: Record<string, BlockType>, rows: string[]) {
   rows.forEach((row, i) =>
     [...row].forEach((letter, x) => {
@@ -215,6 +221,100 @@ export const GUIDES: Record<GuideId, BlockMap> = {
     slice(put, 8, 3, colors, ['.......R...', '..CCCCCRCCH', 'CCCCCCCRCCC', '..CCCCC....', '...........']);
     for (const z of [7, 9]) slice(put, z, 3, colors, ['.......RHH', '..CCCCCRE.', '..CCCCCRC.', '..C...C...', '..C...C...']);
     for (const z of [6, 10]) slice(put, z, 3, colors, ['.......R', '.......R', '........', '........', '........']);
+  }),
+
+  babydragon: model((put) => {
+    const colors: Record<string, BlockType> = { P: 'pink', Y: 'yellow', W: 'roof', E: 'lamp' };
+    slice(put, 8, 5, colors, ['..Y.Y..', '..PPP..', 'W.PPP.W', 'WWPPPWW', '..PPP..', '..PPP..']);
+    slice(put, 9, 5, colors, ['..EPE..', '..PYP..', '..PYP..', '..PYP..', '..P.P..']);
+    slice(put, 10, 5, colors, ['..P.P..']);
+    for (const z of [6, 7]) put('pink', 8, 0, z);
+    put('yellow', 8, 0, 5);
+  }),
+  treasuredragon: model((put) => {
+    const TREASURE = ['gold', 'silver', 'gold', 'copper'] as const;
+    for (let x = 5; x <= 11; x++) {
+      for (let z = 6; z <= 10; z++) {
+        const isBody = x === 5 || x === 11 || z === 6 || z === 10;
+        put(isBody ? 'roof' : TREASURE[(x + 2 * z) % 4]!, x, 0, z);
+      }
+    }
+    // The body lies around the treasure, with the tip of the tail beside the head.
+    for (let x = 5; x <= 10; x++) put('roof', x, 1, 6);
+    for (const x of [6, 8, 10]) put('yellow', x, 2, 6);
+    put('yellow', 11, 1, 10);
+    for (const x of [8, 9]) put('gold', x, 1, 8);
+    put('star', 8, 2, 8);
+    for (const y of [1, 2]) for (const z of [9, 10]) put('roof', 5, y, z);
+    for (const x of [5, 6, 7]) for (const z of [9, 10]) put(x === 6 && z === 10 ? 'lamp' : 'roof', x, 3, z);
+    put('pink', 7, 2, 10);
+    for (const z of [9, 10]) put('yellow', 5, 4, z);
+  }),
+  seadragon: model((put) => {
+    const colors: Record<string, BlockType> = { B: 'yellow', R: 'red', E: 'lamp', W: 'water' };
+    slice(put, 8, 2, colors, [
+      '.......R....',
+      '.......BBBB.',
+      '.......BBBB.',
+      '...R...BB...',
+      'R.BBB..BB...',
+      'B.B.B..BB...',
+      'BWBWBWWBBWWW',
+    ]);
+    for (const z of [7, 9]) slice(put, z, 2, colors, ['........E', '........BB', '', '', '', 'WWWWWWWWWWWW']);
+  }),
+  threeheads: model((put) => {
+    const colors: Record<string, BlockType> = { G: 'blue', Y: 'yellow', E: 'lamp', R: 'red' };
+    slice(put, 8, 3, colors, [
+      '....Y.Y....',
+      'Y.Y.GGG.Y.Y',
+      'GGG..G..GGG',
+      '.GG..G..GG.',
+      '..GGGGGGG..',
+      '...GGGGG...',
+      '...GGGGG...',
+    ]);
+    slice(put, 9, 3, colors, ['....EGE....', 'EGE.....EGE', '', '....YYY....', '...GYYYG...', '...G...G...']);
+    slice(put, 10, 3, colors, ['.....R.....', '.R.......R.', '', '', '', '']);
+    slice(put, 7, 3, colors, ['....GGG....', '....GGG....']);
+    for (const z of [5, 6]) put('blue', 8, 0, z);
+  }),
+  icedragon: model((put) => {
+    const colors: Record<string, BlockType> = { S: 'snowblock', I: 'ice', E: 'blue' };
+    slice(put, 8, 2, colors, [
+      '.......I....',
+      '.......SSSS.',
+      '.......SSSII',
+      '..I.I.SS....',
+      'S.SSSSSS....',
+      'SSSSSSS.....',
+      '',
+      '',
+    ]);
+    for (const z of [7, 9]) slice(put, z, 2, colors, ['........E', '........SS', '', '..SSSSS', '..SSSSS', '..S...S', '..S...S']);
+    // Wide wings that stand straight out.
+    for (const side of [-1, 1]) {
+      ['...III', '...III', '...II', '...I'].forEach((row, out) => slice(put, 8 + side * (out + 2), 2, colors, [row, '', '', '']));
+    }
+  }),
+  firedragon: model((put) => {
+    const colors: Record<string, BlockType> = { R: 'red', Y: 'yellow', C: 'copper', E: 'lamp' };
+    slice(put, 8, 1, colors, [
+      '.......RRRR...',
+      '.......RRRCYYC',
+      '.......RR.....',
+      'Y....RRRR.....',
+      'RR.RRRRRR.....',
+      '.RRRRRRR......',
+      '',
+    ]);
+    for (const z of [7, 9]) slice(put, z, 1, colors, ['.......Y', '.......RE', '', '', '....RRRR', '...RRRRR', '....RRR', '....RRR']);
+    // Wings that are lifted, one step higher for each step out.
+    for (const side of [-1, 1]) {
+      slice(put, 8 + side * 2, 1, colors, ['...CCC', '....CC', '', '', '']);
+      slice(put, 8 + side * 3, 1, colors, ['...CC', '...CCC', '', '', '', '']);
+      slice(put, 8 + side * 4, 1, colors, ['..CCC', '', '', '', '', '']);
+    }
   }),
 
   zoogate: model((put) => {

@@ -8,7 +8,7 @@ import { useViewStore } from '../state/viewStore';
 import { BlockIcon } from './icons';
 import { Panel } from './Panel';
 
-const TAB_PICTURES = { builds: 'house', dinosaurs: 'trex', zoo: 'zoogate' } as const;
+const TAB_PICTURES = { builds: 'house', dinosaurs: 'trex', dragons: 'firedragon', zoo: 'zoogate' } as const;
 
 /** Models to choose from, with the number of blocks that each one takes. */
 export function GuidePanel({ onClose }: { onClose: () => void }) {
