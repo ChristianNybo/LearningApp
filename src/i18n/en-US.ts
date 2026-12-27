@@ -23,6 +23,10 @@ const HUNGRY: Record<AnimalType, [animal: string, food: string]> = {
   triceratops: ['The triceratops', 'ferns'],
   stegosaurus: ['The stegosaurus', 'mushrooms'],
   longneck: ['The long neck', 'leaves'],
+  babytrex: ['The little T. rex', 'steaks'],
+  babytriceratops: ['The little triceratops', 'ferns'],
+  babystegosaurus: ['The little stegosaurus', 'mushrooms'],
+  babylongneck: ['The little long neck', 'leaves'],
 };
 
 export const enUS: Strings = {
@@ -133,6 +137,14 @@ export const enUS: Strings = {
     triceratops: 'Triceratops',
     stegosaurus: 'Stegosaurus',
     longneck: 'Long neck',
+    trexegg: 'T. rex egg',
+    triceratopsegg: 'Triceratops egg',
+    stegosaurusegg: 'Stegosaurus egg',
+    longneckegg: 'Long neck egg',
+    babytrex: 'Little T. rex',
+    babytriceratops: 'Little triceratops',
+    babystegosaurus: 'Little stegosaurus',
+    babylongneck: 'Little long neck',
   },
 
   // Shop
@@ -255,6 +267,12 @@ export const enUS: Strings = {
     cheer: 'Finished!',
     offer: (name, count) => `${name}, ${count} blocks`,
     left: (name, count) => `${name}, ${count} missing`,
+  },
+
+  egg: {
+    laid: (type) => `${HUNGRY[type][0]} has laid an egg!`,
+    hatched: 'The egg has hatched!',
+    help: (name) => `${name}. Help it hatch`,
   },
 
   hunger: {

@@ -2,11 +2,13 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Raycaster, Vector2, Vector3, type Mesh, type MeshBasicMaterial } from 'three';
 import { traitsOf } from '../blocks/catalog';
+import { layerOf } from '../blocks/dinosaurs';
 import { openGhosts } from '../blocks/guides';
 import { turnTowards, typeOf } from '../blocks/placed';
 import { areaOf, guideOf, useGameStore } from '../state/gameStore';
 import { GROUND_Y, toKey } from '../state/grid';
 import { herd } from '../state/herd';
+import { useEggStore, type Egg } from '../state/eggs';
 import { useHungerStore } from '../state/hunger';
 import { findSpot } from '../state/placement';
 import { useViewStore } from '../state/viewStore';
@@ -86,6 +88,14 @@ export function Interaction() {
     return { key: homes.get(toKey(cell)) ?? toKey(cell), type: typeOf(block) };
   }).current;
 
+  /** The egg under a point, which is tapped to help it hatch. */
+  const eggAt = useRef((clientX: number, clientY: number): Egg | null => {
+    if (useGameStore.getState().mode !== 'build') return null;
+    const { block, blocks } = pickAt(clientX, clientY);
+    const type = block && blocks[toKey(block)] ? layerOf(typeOf(blocks[toKey(block)]!)) : null;
+    return type && { key: toKey(block!), type };
+  }).current;
+
   /** The missing block of the model under a point, if it can be placed now. */
   const ghostAt = useRef((clientX: number, clientY: number): Coordinates | null => {
     const { origin, direction } = aim(clientX, clientY);
@@ -122,7 +132,7 @@ export function Interaction() {
   }).current;
 
   const targetAt = useRef((clientX: number, clientY: number): Coordinates | null => {
-    if (animalAt(clientX, clientY)) return null;
+    if (animalAt(clientX, clientY) || eggAt(clientX, clientY)) return null;
     const { mode, selectedBlock } = useGameStore.getState();
     if (mode === 'build' && guideOf(useGameStore.getState())) return ghostAt(clientX, clientY);
     const { block, place, blocks } = pickAt(clientX, clientY);
@@ -159,6 +169,11 @@ export function Interaction() {
         herd.pause(animal.key, performance.now());
         if (!useHungerStore.getState().feed(animal.key)) useViewStore.getState().greet(animal.key, animal.type);
         invalidate();
+        return;
+      }
+      const egg = eggAt(event.clientX, event.clientY);
+      if (egg) {
+        useEggStore.getState().open(egg);
         return;
       }
       const model = modelAt(event.clientX, event.clientY);
@@ -210,7 +225,7 @@ export function Interaction() {
       window.removeEventListener('blur', onBlur);
       unsubscribe();
     };
-  }, [animalAt, canvas, facing, farPointAt, invalidate, modelAt, targetAt]);
+  }, [animalAt, canvas, eggAt, facing, farPointAt, invalidate, modelAt, targetAt]);
 
   useFrame(() => {
     if (!ghost.current || !pulse.current) return;

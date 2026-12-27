@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { LANGUAGE_NAMES, LOCALES, useStrings } from '../i18n';
 import { speech } from '../services/speech';
-import { useGameStore } from '../state/gameStore';
+import { useGameStore, valueOf } from '../state/gameStore';
 import { LOCALE_CODES, MATH_KINDS, SPELLING_KINDS, type LocaleCode } from '../types';
 import { BackupSettings } from './BackupSettings';
 import { ConfirmBox } from './ConfirmBox';
@@ -91,7 +91,7 @@ export function ParentPanel({ onClose }: { onClose: () => void }) {
   const updateSettings = useGameStore((state) => state.updateSettings);
   const isTown = useGameStore((state) => state.isTown);
   const clearWorld = useGameStore((state) => state.clearWorld);
-  const placed = useGameStore((state) => Object.keys(state.blocks).length);
+  const placed = useGameStore((state) => valueOf(state.blocks));
   const [isConfirming, setIsConfirming] = useState(false);
   const { locale, math, spelling, creativeMode, walkPad } = settings;
 

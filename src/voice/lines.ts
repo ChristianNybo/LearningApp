@@ -1,4 +1,5 @@
 import { PACKS, traitsOf } from '../blocks/catalog';
+import { DINOSAUR_TYPES } from '../blocks/dinosaurs';
 import { ANIMAL_TYPES } from '../blocks/food';
 import { GUIDE_IDS, GUIDES, typesIn } from '../blocks/guides';
 import { REWARD_BLOCKS } from '../engine/round';
@@ -34,6 +35,8 @@ export function allSentences(strings: Strings): Map<string, string> {
     strings.reward(FEED_REWARD),
     strings.hunger.thanks,
     ...range(MIN_AMOUNT, MAX_NUMBER).flatMap((amount) => ANIMAL_TYPES.map((type) => strings.hunger.wants(type, amount))),
+    ...DINOSAUR_TYPES.map(strings.egg.laid),
+    strings.egg.hatched,
     strings.outOfBlocks,
     strings.haveUnlimited,
     strings.guide.spoken,

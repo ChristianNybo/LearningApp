@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { STARTER_BLOCKS } from '../blocks/catalog';
 import { blockIcon } from '../blocks/faces';
+import { DINOSAURS } from '../blocks/dinosaurs';
 import { questionText } from '../engine/questionText';
-import { createRound, REWARD_BLOCKS } from '../engine/round';
+import { createRound, createSpellingRound, REWARD_BLOCKS } from '../engine/round';
 import { useStrings } from '../i18n';
 import { sfx } from '../services/sfx';
 import { speech } from '../services/speech';
+import { EGG_QUESTIONS, useEggStore, type Egg } from '../state/eggs';
 import { useGameStore } from '../state/gameStore';
 import { MATH_KINDS, type Challenge, type MathChallenge } from '../types';
 import { CloseIcon, SpeakerIcon } from './icons';
@@ -22,10 +24,22 @@ const isMath = (challenge: Challenge): challenge is MathChallenge =>
 const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 const pickOne = (items: string[]) => items[Math.floor(Math.random() * items.length)]!;
 
-export function LearningRound({ onClose }: { onClose: () => void }) {
+interface Props {
+  onClose: () => void;
+  /** An egg hatches after some spelling questions. Without one, the round earns blocks. */
+  egg?: Egg;
+}
+
+export function LearningRound({ onClose, egg }: Props) {
   const strings = useStrings();
   const addBlocks = useGameStore((state) => state.addBlocks);
-  const [round] = useState(() => createRound(useGameStore.getState().settings, strings, recent));
+  const [before] = useState(() => (egg ? Math.min(useEggStore.getState().solved[egg.type] ?? 0, EGG_QUESTIONS - 1) : 0));
+  const [round] = useState(() => {
+    const { settings } = useGameStore.getState();
+    return egg ? createSpellingRound(EGG_QUESTIONS - before, settings, strings, recent) : createRound(settings, strings, recent);
+  });
+  const total = before + round.length;
+  const baby = egg && DINOSAURS[egg.type].baby;
   const [index, setIndex] = useState(0);
   const dialog = useRef<HTMLDialogElement>(null);
   const isOpen = useRef(true);
@@ -52,11 +66,11 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
     }
     sfx.celebrate();
     let isCurrent = true;
-    void Promise.all([say(strings.reward(REWARD_BLOCKS)), pause(2600)]).then(() => isCurrent && onClose());
+    void Promise.all([say(baby ? `${strings.egg.hatched} ${strings.animalName(strings.blocks[baby])}` : strings.reward(REWARD_BLOCKS)), pause(2600)]).then(() => isCurrent && onClose());
     return () => {
       isCurrent = false;
     };
-  }, [challenge, onClose, say, strings]);
+  }, [baby, challenge, onClose, say, strings]);
 
   /** Whatever was tapped is said first, so the child learns the letter or number either way. */
   const onWrong = useCallback(
@@ -72,7 +86,11 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
     async (spoken?: string, letters?: string[]) => {
       sfx.correct();
       // Paid at once, so that closing early loses nothing.
-      if (index === round.length - 1) addBlocks(REWARD_BLOCKS);
+      const isLast = index === round.length - 1;
+      if (egg) {
+        useEggStore.getState().solve(egg.type);
+        if (isLast) useGameStore.getState().hatchEgg(egg.key);
+      } else if (isLast) addBlocks(REWARD_BLOCKS);
       if (letters) {
         // First the letter that was tapped, then the whole word letter by letter.
         await say(letters.at(-1)!);
@@ -90,11 +108,11 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
       if (!isOpen.current) return;
       setIndex(index + 1);
     },
-    [addBlocks, index, round.length, say, strings],
+    [addBlocks, egg, index, round.length, say, strings],
   );
 
   return (
-    <dialog ref={dialog} onCancel={onClose} onClose={onClose} aria-label={strings.earnLabel} className="sheet">
+    <dialog ref={dialog} onCancel={onClose} onClose={onClose} aria-label={egg ? strings.egg.help(strings.blocks[DINOSAURS[egg.type].egg]) : strings.earnLabel} className="sheet">
       <div className="flex items-center justify-between gap-3">
         <button
           type="button"
@@ -104,15 +122,16 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
         >
           <CloseIcon />
         </button>
+        {egg && challenge && <img key={index} src={blockIcon(DINOSAURS[egg.type].egg)} alt="" className="egg-wobble -mr-2 size-12" />}
         <div
           role="img"
-          aria-label={strings.progress(Math.min(index + 1, round.length), round.length)}
+          aria-label={strings.progress(Math.min(before + index + 1, total), total)}
           className="flex gap-2"
         >
-          {round.map(({ id }, i) => (
+          {Array.from({ length: total }, (_, i) => (
             <span
-              key={id}
-              className={`h-4 rounded-full ${i < index ? 'w-4 bg-green-600' : i === index ? 'w-8 bg-amber-400' : 'w-4 bg-slate-200'}`}
+              key={i}
+              className={`h-4 rounded-full ${i < before + index ? 'w-4 bg-green-600' : i === before + index ? 'w-8 bg-amber-400' : 'w-4 bg-slate-200'}`}
             />
           ))}
         </div>
@@ -133,7 +152,14 @@ export function LearningRound({ onClose }: { onClose: () => void }) {
         ) : (
           <SpellingQuestion key={challenge.id} challenge={challenge} reading={reading} onWrong={onWrong} onSolved={onSolved} onSay={say} />
         ))}
-      {!challenge && (
+      {!challenge && baby && (
+        <button type="button" onClick={onClose} className="reward">
+          <img src={blockIcon(baby)} alt="" className="drop size-44" />
+          <span className="text-3xl font-black text-green-700">{strings.blocks[baby]}</span>
+          <span className="rounded-2xl bg-green-700 px-8 py-3 text-2xl font-extrabold text-white">{strings.build}!</span>
+        </button>
+      )}
+      {!challenge && !baby && (
         <button type="button" onClick={onClose} className="reward">
           <span className="text-7xl font-black text-green-700">+{REWARD_BLOCKS}</span>
           <span className="grid grid-cols-4 gap-2">

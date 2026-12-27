@@ -294,6 +294,22 @@ body {
   border-bottom: 0;
 }
 
+@keyframes egg-wobble {
+  25%,
+  75% {
+    rotate: -14deg;
+  }
+  50% {
+    rotate: 14deg;
+  }
+}
+
+/* The egg moves a little for every right answer. */
+.egg-wobble {
+  transform-origin: bottom;
+  animation: egg-wobble 0.35s ease-in-out 3;
+}
+
 @keyframes nudge {
   0%,
   100% {
@@ -320,6 +336,7 @@ body {
   .hop,
   .feed-first,
   .hunger-bubble,
+  .egg-wobble,
   .drop {
     animation: none;
   }

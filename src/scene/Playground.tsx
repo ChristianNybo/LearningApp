@@ -5,6 +5,7 @@ import { CAMERA_FOV } from './framing';
 import { Ground } from './Ground';
 import { GRID_SIZE } from '../state/grid';
 import { useWorld } from '../state/world';
+import { Eggs } from './Eggs';
 import { Ghosts } from './Ghosts';
 import { HungerBubbles } from './HungerBubbles';
 import { Interaction } from './Interaction';
@@ -39,6 +40,7 @@ export function Playground() {
         <Ground />
         <Blocks />
         <Ghosts />
+        <Eggs />
         <HungerBubbles />
         <Interaction />
       </Canvas>

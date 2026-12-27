@@ -47,7 +47,7 @@ export const FORWARD: Record<Turn, readonly [dx: number, dz: number]> = { 0: [0,
 const isAnimal = (type: BlockType) => traitsOf(type).isAnimal === true;
 
 /** Whether an animal can walk on top of a block. Fences, stairs and plants do not count. */
-function isFloor(type: BlockType) {
+export function isFloor(type: BlockType) {
   const { model, shape, isPlant, isPassable } = traitsOf(type);
   return !model && !shape && !isPlant && !isPassable;
 }

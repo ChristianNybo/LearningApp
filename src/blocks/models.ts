@@ -1,5 +1,6 @@
 import type { BlockType, Turn } from '../types';
 import { traitsOf } from './catalog';
+import { DINOSAUR_TYPES, DINOSAURS } from './dinosaurs';
 import { SIDES } from './links';
 import { turnPoint, type Point3 } from './shapes';
 
@@ -543,7 +544,55 @@ const ANIMALS: Partial<Record<BlockType, Animal>> = {
   },
 };
 
+/** A small, chubby copy with a big head that fits in one cell. */
+function babyOf({ body, legs, arms, head, tail, gait }: Animal): Animal {
+  const HEAD = 1.25;
+  const WIDTH = 0.62;
+  const grown = head.boxes.map(
+    (box) => box.map((n, i) => (typeof n === 'number' ? head.pivot[i % 3]! + (n - head.pivot[i % 3]!) * HEAD : n)) as unknown as Box,
+  );
+  const all = [...body, ...legs.map(({ box }) => box), ...grown, ...(tail?.boxes ?? [])];
+  const [back, front, top] = [Math.min(...all.map((b) => b[2])), Math.max(...all.map((b) => b[5])), Math.max(...all.map((b) => b[4]))];
+  const point = ([x, y, z]: Point3): Point3 => [
+    0.5 + (x - 0.5) * WIDTH,
+    y * Math.min(0.55, 0.96 / top),
+    0.5 + (z - (back + front) / 2) * Math.min(0.55, 0.96 / (front - back)),
+  ];
+  const small = ([x0, y0, z0, x1, y1, z1, color]: Box): Box => [...point([x0, y0, z0]), ...point([x1, y1, z1]), color];
+  const part = <T extends MovingPart>(from: T): T => ({ ...from, pivot: point(from.pivot), boxes: from.boxes.map(small) });
+  return {
+    body: body.map(small),
+    legs: legs.map((leg) => ({ ...leg, box: small(leg.box), pivot: point(leg.pivot) })),
+    arms: arms?.map(part),
+    // Little legs have to hurry.
+    gait: { ...gait, cycles: 3 },
+    head: part({ ...head, boxes: grown }),
+    tail: tail && part(tail),
+  };
+}
+for (const type of DINOSAUR_TYPES) ANIMALS[DINOSAURS[type].baby] = babyOf(ANIMALS[type]!);
+
 export const animalOf = (type: BlockType): Animal | null => ANIMALS[type] ?? null;
+
+const SPOTS = { trex: RED, triceratops: '#ef8b35', stegosaurus: '#e0ac1c', longneck: '#4d8fe0' };
+/** An egg with spots in the colour of the dinosaur that laid it. */
+function eggOf(spot: string): Box[] {
+  const SHELL = '#fff6e0';
+  return [
+    [0.32, 0, 0.32, 0.68, 0.08, 0.68, SHELL],
+    [0.22, 0.08, 0.22, 0.78, 0.5, 0.78, SHELL],
+    [0.28, 0.5, 0.28, 0.72, 0.7, 0.72, SHELL],
+    [0.37, 0.7, 0.37, 0.63, 0.82, 0.63, SHELL],
+    [0.3, 0.2, 0.77, 0.44, 0.34, 0.795, spot],
+    [0.56, 0.32, 0.77, 0.68, 0.44, 0.795, spot],
+    [0.77, 0.16, 0.32, 0.795, 0.3, 0.46, spot],
+    [0.77, 0.34, 0.54, 0.795, 0.46, 0.68, spot],
+    [0.205, 0.22, 0.4, 0.23, 0.38, 0.56, spot],
+    [0.42, 0.24, 0.205, 0.58, 0.4, 0.23, spot],
+    [0.4, 0.54, 0.71, 0.52, 0.64, 0.735, spot],
+    [0.44, 0.81, 0.44, 0.56, 0.835, 0.56, spot],
+  ];
+}
 
 const FIGURES: Partial<Record<BlockType, Box[]>> = {
   pawsign: [
@@ -553,6 +602,10 @@ const FIGURES: Partial<Record<BlockType, Box[]>> = {
     ...pair([0.26, 0.64, 0.58, 0.36, 0.76, 0.61, '#5b3420']),
     [0.44, 0.74, 0.58, 0.56, 0.88, 0.61, '#5b3420'],
   ],
+  trexegg: eggOf(SPOTS.trex),
+  triceratopsegg: eggOf(SPOTS.triceratops),
+  stegosaurusegg: eggOf(SPOTS.stegosaurus),
+  longneckegg: eggOf(SPOTS.longneck),
 };
 
 /** Turns a box that reaches from the middle towards -z so that it reaches towards another side. */

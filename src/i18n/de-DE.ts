@@ -23,6 +23,10 @@ const HUNGRY: Record<AnimalType, [animal: string, food: string]> = {
   triceratops: ['Der Triceratops', 'Farne'],
   stegosaurus: ['Der Stegosaurus', 'Pilze'],
   longneck: ['Der Langhals', 'Blätter'],
+  babytrex: ['Der kleine T-Rex', 'Steaks'],
+  babytriceratops: ['Der kleine Triceratops', 'Farne'],
+  babystegosaurus: ['Der kleine Stegosaurus', 'Pilze'],
+  babylongneck: ['Der kleine Langhals', 'Blätter'],
 };
 
 export const deDE: Strings = {
@@ -133,6 +137,14 @@ export const deDE: Strings = {
     triceratops: 'Triceratops',
     stegosaurus: 'Stegosaurus',
     longneck: 'Langhals',
+    trexegg: 'T-Rex-Ei',
+    triceratopsegg: 'Triceratops-Ei',
+    stegosaurusegg: 'Stegosaurus-Ei',
+    longneckegg: 'Langhals-Ei',
+    babytrex: 'Kleiner T-Rex',
+    babytriceratops: 'Kleiner Triceratops',
+    babystegosaurus: 'Kleiner Stegosaurus',
+    babylongneck: 'Kleiner Langhals',
   },
 
   // Shop
@@ -253,6 +265,12 @@ export const deDE: Strings = {
     cheer: 'Fertig!',
     offer: (name, count) => `${name}, ${count} Klötze`,
     left: (name, count) => `${name}, ${count} fehlen`,
+  },
+
+  egg: {
+    laid: (type) => `${HUNGRY[type][0]} hat ein Ei gelegt!`,
+    hatched: 'Ein Baby ist geschlüpft!',
+    help: (name) => `${name}. Hilf ihm beim Schlüpfen`,
   },
 
   hunger: {

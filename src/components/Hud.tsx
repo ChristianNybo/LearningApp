@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { DINOSAURS } from '../blocks/dinosaurs';
+import { typeOf } from '../blocks/placed';
 import { getStrings, useStrings } from '../i18n';
 import { speech } from '../services/speech';
 import { guideOf, useGameStore } from '../state/gameStore';
+import { useEggStore } from '../state/eggs';
+import { getWorld } from '../state/world';
 import { useHungerStore } from '../state/hunger';
 import { useViewStore } from '../state/viewStore';
 import { GuideBar } from './GuideBar';
@@ -31,6 +35,16 @@ export function Hud() {
   const isTown = useGameStore((state) => state.isTown);
   const nudges = useGameStore((state) => state.emptyPoolNudges);
   const feeding = useHungerStore((state) => state.feeding);
+  const hatching = useEggStore((state) => state.hatching);
+  const closeEgg = useCallback(() => {
+    const egg = useEggStore.getState().hatching;
+    useEggStore.getState().close();
+    if (!egg) return;
+    // A little one that has just come out hops for joy.
+    const { baby } = DINOSAURS[egg.type];
+    const block = getWorld().blocks[egg.key];
+    if (block && typeOf(block) === baby) useViewStore.getState().greet(egg.key, baby, true);
+  }, []);
   const requestHome = useViewStore((state) => state.requestHome);
   const setHudInsets = useViewStore((state) => state.setHudInsets);
   const [isLearning, setIsLearning] = useState(false);
@@ -149,6 +163,7 @@ export function Hud() {
         {guide ? <GuideBar guide={guide} /> : <Hotbar onOpenShop={openShop} />}
       </div>
       {feeding && <FeedingRound animal={feeding} />}
+      {hatching && <LearningRound egg={hatching} onClose={closeEgg} />}
       {isLearning && <LearningRound onClose={closeLearning} />}
       {isChoosing && <BuildsPanel onClose={closeBuilds} onMove={openMoving} onModels={openModels} />}
       {isPicking && <GuidePanel onClose={closeModels} />}

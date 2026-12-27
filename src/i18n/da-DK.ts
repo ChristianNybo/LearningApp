@@ -1,3 +1,4 @@
+import type { DinosaurType } from '../blocks/dinosaurs';
 import type { AnimalType } from '../blocks/food';
 import type { LocaleCode, Word } from '../types';
 
@@ -21,6 +22,10 @@ const HUNGRY: Record<AnimalType, [animal: string, food: string]> = {
   triceratops: ['Triceratopsen', 'bregner'],
   stegosaurus: ['Stegosaurussen', 'svampe'],
   longneck: ['Langhalsen', 'blade'],
+  babytrex: ['Den lille T-rex', 'bøffer'],
+  babytriceratops: ['Den lille triceratops', 'bregner'],
+  babystegosaurus: ['Den lille stegosaurus', 'svampe'],
+  babylongneck: ['Den lille langhals', 'blade'],
 };
 
 export const daDK = {
@@ -131,6 +136,14 @@ export const daDK = {
     triceratops: 'Triceratops',
     stegosaurus: 'Stegosaurus',
     longneck: 'Langhals',
+    trexegg: 'T-rex-æg',
+    triceratopsegg: 'Triceratops-æg',
+    stegosaurusegg: 'Stegosaurus-æg',
+    longneckegg: 'Langhals-æg',
+    babytrex: 'Lille T-rex',
+    babytriceratops: 'Lille triceratops',
+    babystegosaurus: 'Lille stegosaurus',
+    babylongneck: 'Lille langhals',
   },
 
   // Shop
@@ -241,6 +254,12 @@ export const daDK = {
     cheer: 'Færdig!',
     offer: (name: string, count: number) => `${name}, ${count} klodser`,
     left: (name: string, count: number) => `${name}, ${count} mangler`,
+  },
+
+  egg: {
+    laid: (type: DinosaurType) => `${HUNGRY[type][0]} har lagt et æg!`,
+    hatched: 'Ægget er klækket!',
+    help: (name: string) => `${name}. Hjælp det med at klække`,
   },
 
   hunger: {

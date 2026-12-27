@@ -39,7 +39,8 @@ function Bubble({ animal: { key, type, amount } }: { animal: HungryAnimal }) {
 
   return (
     <group ref={group}>
-      <Html center zIndexRange={[9, 0]}>
+      {/* Only the bubble itself takes taps, or its empty box would cover what is under it. */}
+      <Html center zIndexRange={[9, 0]} style={{ pointerEvents: 'none' }}>
         <button
           type="button"
           aria-label={strings.hunger.wants(type, amount)}
@@ -49,7 +50,7 @@ function Bubble({ animal: { key, type, amount } }: { animal: HungryAnimal }) {
             herd.pause(key, performance.now());
             useHungerStore.getState().feed(key);
           }}
-          className="hunger-bubble flex h-12 min-w-16 cursor-pointer items-center justify-center gap-1 rounded-2xl bg-white px-2 text-2xl font-black text-amber-800 shadow-md select-none"
+          className="hunger-bubble pointer-events-auto flex h-12 min-w-16 cursor-pointer items-center justify-center gap-1 rounded-2xl bg-white px-2 text-2xl font-black text-amber-800 shadow-md select-none"
         >
           <span aria-hidden>{FOODS[type]}</span>
           <span aria-hidden>{amount}</span>

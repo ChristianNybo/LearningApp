@@ -1,9 +1,14 @@
 import { traitsOf } from '../blocks/catalog';
+import { layerOf } from '../blocks/dinosaurs';
 import { placed, turnOf, typeOf } from '../blocks/placed';
 import { isCorner, walkHeight, type Shape } from '../blocks/shapes';
 import { cellsOf, occupantOf } from '../blocks/space';
 import type { BlockMap, BlockType, Coordinates, Turn } from '../types';
 import { fromKey, isInBounds, isSamePlate, toKey } from './grid';
+import { FORWARD, isFloor } from './herd';
+
+/** Animals and eggs never hang in the air. */
+const canFall = (type: BlockType) => traitsOf(type).isAnimal === true || layerOf(type) !== null;
 
 const isAnimalAt = (blocks: BlockMap, cell: Coordinates) => {
   const occupant = occupantOf(blocks, cell);
@@ -20,7 +25,7 @@ const hasRoom = (blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates,
 /** Where a block ends up. Animals drop to the nearest surface. Returns null if there is no room for it. */
 function landing(blocks: BlockMap, type: BlockType, turn: Turn, at: Coordinates, isInside: IsInside): Coordinates | null {
   if (!hasRoom(blocks, type, turn, at, isInside)) return null;
-  if (!traitsOf(type).isAnimal) return at;
+  if (!canFall(type)) return at;
   let spot = at;
   while (hasRoom(blocks, type, turn, { ...spot, y: spot.y - 1 }, isInside)) spot = { ...spot, y: spot.y - 1 };
   // Animals never stand on each other, whichever of them came first.
@@ -100,10 +105,30 @@ export function turned(blocks: BlockMap, key: string, isInside: IsInside = isInB
   return putBack(blocks, key, [1, 2, 3].map((more) => ((turn + more) % 4) as Turn), isInside);
 }
 
-/** Lets the animal just above a cell drop, once the cell is empty. */
+/** Lets the animal or egg just above a cell drop, once the cell is empty. */
 export function dropOnto(blocks: BlockMap, cell: Coordinates, isInside: IsInside = isInBounds) {
   const above = occupantOf(blocks, { ...cell, y: cell.y + 1 });
-  if (!above || !traitsOf(typeOf(above.block)).isAnimal) return null;
+  if (!above || !canFall(typeOf(above.block))) return null;
   const dropped = putBack(blocks, above.key, [turnOf(above.block)], isInside);
   return dropped && { ...dropped, from: above.key };
+}
+
+/** A free cell on the ground beside an animal, on the same plate, and behind it if possible. Never where the child stands. */
+export function nestBeside(blocks: BlockMap, key: string, isInside: IsInside, child: Coordinates | null): Coordinates | null {
+  const block = blocks[key]!;
+  const [turn, at] = [turnOf(block), fromKey(key)];
+  const [ahead, side] = FORWARD[turn];
+  const inFront = ({ x, z }: Coordinates) => (x - at.x) * ahead + (z - at.z) * side;
+  return (
+    cellsOf(typeOf(block), turn, at)
+      .filter(({ y }) => y === at.y)
+      .flatMap((cell) => EDGES.map(({ x, z }) => ({ x: cell.x + x, y: cell.y, z: cell.z + z })))
+      .sort((a, b) => inFront(a) - inFront(b))
+      .find((cell) => {
+        if (!isInside(cell) || !isSamePlate(cell, at) || occupantOf(blocks, cell)) return false;
+        if (child && Math.hypot(cell.x + 0.5 - child.x, cell.z + 0.5 - child.z) < 1.2) return false;
+        const below = blocks[toKey({ ...cell, y: cell.y - 1 })];
+        return cell.y === 0 || (below !== undefined && isFloor(typeOf(below)));
+      }) ?? null
+  );
 }

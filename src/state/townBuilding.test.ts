@@ -2,8 +2,9 @@ import { beforeEach, expect, test } from 'vitest';
 import { cellsOf } from '../blocks/space';
 import { turnOf, typeOf } from '../blocks/placed';
 import { BLOCK_TYPES, type BlockMap, type Build } from '../types';
-import { areaOf, currentBuilds, MAX_BUILDS, useGameStore } from './gameStore';
+import { areaOf, currentBuilds, MAX_BUILDS, useGameStore, valueOf } from './gameStore';
 import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
+import { DINOSAUR_TYPES, layerOf } from '../blocks/dinosaurs';
 import { herd } from './herd';
 import { parseSave, applySave, serializeGame } from './persistence';
 import { getWorld } from './world';
@@ -97,14 +98,26 @@ test('random building all over the town loses nothing', () => {
   start([{ id: 1, blocks: {} }, { id: 2, blocks: { '3,0,3': 'wood' } }, { id: 3, blocks: { '3,0,3': 'wood' } }], 5000);
   const mistakes: string[] = [];
   const count = (blocks: BlockMap) => Object.keys(blocks).length;
+  const sold = BLOCK_TYPES.filter((type) => layerOf(type) === null);
+  let hatched = 0;
   let now = 0;
   for (let i = 0; i < 1500; i++) {
+    // Dinosaurs lay eggs all the time, and every other one hatches.
+    if (i % 10 === 0) game().layEgg(DINOSAUR_TYPES[pick(4)]!, null);
+    if (i % 20 === 5) {
+      const all = areaOf(game()).blocks;
+      const egg = Object.keys(all).find((key) => layerOf(typeOf(all[key]!)));
+      if (egg) {
+        game().hatchEgg(egg);
+        hatched++;
+      }
+    }
     const { blocks } = areaOf(game());
     herd.sync(blocks, `${game().currentBuildId}/${game().isTown}`, (now += 900), getWorld().isOnPlate);
     herd.tick(now, null);
     const action = random();
     if (action < 0.65) {
-      useGameStore.setState({ selectedBlock: BLOCK_TYPES[pick(BLOCK_TYPES.length)]! });
+      useGameStore.setState({ selectedBlock: sold[pick(sold.length)]! });
       game().placeBlock({ x: pick(34) - 1, y: pick(4) - 1, z: pick(34) - 1 }, pick(4) as 0 | 1 | 2 | 3);
     } else if (action < 0.75) game().turnLast();
     else if (action < 0.77) game().settleAnimals();
@@ -120,7 +133,8 @@ test('random building all over the town loses nothing', () => {
     }
     const builds = currentBuilds(game());
     const total = builds.reduce((sum, build) => sum + count(build.blocks), 0);
-    if (total + game().inventory !== 5002) mistakes.push(`${i}: ${total} blocks and ${game().inventory} left`);
+    const value = builds.reduce((sum, build) => sum + valueOf(build.blocks), 0);
+    if (value + game().inventory !== 5002 + hatched) mistakes.push(`${i}: ${total} blocks and ${game().inventory} left`);
     if (total !== count(areaOf(game()).blocks)) mistakes.push(`${i}: the town does not show everything`);
   }
   game().settleAnimals();
@@ -131,6 +145,7 @@ test('random building all over the town loses nothing', () => {
     }
   }
   expect(mistakes).toEqual([]);
+  expect(hatched).toBeGreaterThan(5);
   expect(game().builds.length).toBeGreaterThanOrEqual(4);
   expect(parseSave(serializeGame())!.builds).toEqual(currentBuilds(game()));
 }, 20_000);

@@ -1,13 +1,14 @@
 import { create } from 'zustand';
 import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode, Town, Turn } from '../types';
 import { availableBlocks, PACKS, STARTER_BLOCKS, isTurnable, traitsOf, type PackId } from '../blocks/catalog';
+import { DINOSAURS, layerOf, type DinosaurType } from '../blocks/dinosaurs';
 import { ghostsOf, GUIDES, openGhosts, typesIn, type GuideId } from '../blocks/guides';
 import { occupantOf } from '../blocks/space';
 import { placed, typeOf } from '../blocks/placed';
 import { fromKey, GROUND_Y, isInBounds, toKey } from './grid';
 import { herd } from './herd';
 import { useHungerStore } from './hunger';
-import { dropOnto, findSpot, turned, turnToFit, type IsInside } from './placement';
+import { dropOnto, findSpot, nestBeside, turned, turnToFit, type IsInside } from './placement';
 import { DEFAULT_SETTINGS } from './settings';
 import { arrangeTown, isInWorld, nextFreePlot, saveTown, townWorld } from './town';
 
@@ -54,6 +55,10 @@ interface GameState {
   breakBlock: (at: Coordinates) => boolean;
   /** Adds a reward to the shared pool. */
   addBlocks: (count: number) => void;
+  /** A dinosaur of this kind lays an egg beside it. Returns false if none of them has room. */
+  layEgg: (type: DinosaurType, child: Coordinates | null) => boolean;
+  /** Puts the little dinosaur in the place of its egg. */
+  hatchEgg: (key: string) => void;
   /** Pays for a pack once and picks its first block. Returns false if it is owned or too expensive. */
   buyPack: (id: PackId) => boolean;
   updateSettings: (changes: Partial<GameSettings>) => void;
@@ -91,6 +96,9 @@ export function turnableAt(blocks: BlockMap, key: string | null) {
   const block = key === null ? undefined : blocks[key];
   return block !== undefined && isTurnable(typeOf(block)) ? block : undefined;
 }
+
+/** What the child gets back for some blocks. Eggs are laid for free, so they are worth nothing. */
+export const valueOf = (blocks: BlockMap) => Object.values(blocks).filter((block) => layerOf(typeOf(block)) === null).length;
 
 const nextId = (builds: Build[]) => Math.max(0, ...builds.map(({ id }) => id)) + 1;
 
@@ -258,10 +266,31 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({
       ...save(dropped?.blocks ?? rest),
       lastEdit: { isRemoval: true },
-      inventory: settings.creativeMode ? inventory : inventory + 1,
+      inventory: settings.creativeMode ? inventory : inventory + valueOf({ [key]: blocks[key]! }),
       lastTurnable: dropped?.from === lastTurnable && dropped ? dropped.key : lastTurnable,
     });
     return true;
+  },
+
+  layEgg: (type, child) => {
+    const { blocks, isInside, save } = areaOf(get());
+    const { blocks: now } = herd.living(blocks);
+    const parents = Object.keys(now).filter((key) => typeOf(now[key]!) === type);
+    // Not always the same one.
+    parents.sort(() => Math.random() - 0.5);
+    for (const parent of parents) {
+      const at = nestBeside(now, parent, isInside, child);
+      if (!at) continue;
+      set(save(herd.build(blocks, toKey(at), DINOSAURS[type].egg)));
+      return true;
+    }
+    return false;
+  },
+
+  hatchEgg: (key) => {
+    const { blocks, save } = areaOf(get());
+    const type = blocks[key] && layerOf(typeOf(blocks[key]));
+    if (type) set(save({ ...blocks, [key]: DINOSAURS[type].baby }));
   },
 
   addBlocks: (count) => set({ inventory: get().inventory + count }),
@@ -289,7 +318,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
 
   clearWorld: () => {
     const { blocks, inventory, settings } = get();
-    const refund = settings.creativeMode ? 0 : Object.keys(blocks).length;
+    const refund = settings.creativeMode ? 0 : valueOf(blocks);
     set({ blocks: {}, inventory: inventory + refund, lastEdit: { isRemoval: true }, lastTurnable: null });
   },
 
@@ -351,7 +380,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     let rest = builds.filter((build) => build !== removed);
     if (rest.length === 0) rest = [{ id: 1, blocks: {} }];
     const open = rest.find((build) => build.id === currentBuildId) ?? rest[rest.length - 1]!;
-    const refund = settings.creativeMode ? 0 : Object.keys(removed.blocks).length;
+    const refund = settings.creativeMode ? 0 : valueOf(removed.blocks);
     set({
       builds: rest,
       town: arrangeTown(town, rest, open.id),
