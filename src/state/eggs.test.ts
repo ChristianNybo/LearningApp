@@ -5,7 +5,7 @@ import { cellsOf } from '../blocks/space';
 import { createSpellingRound } from '../engine/round';
 import { daDK } from '../i18n/da-DK';
 import type { BlockMap } from '../types';
-import { createNest, EGG_QUESTIONS, LAY_MS, useEggStore } from './eggs';
+import { createNest, EGG_QUESTIONS, LAY_GAP_MS, MAX_LAY_MS, MIN_LAY_MS, useEggStore } from './eggs';
 import { currentBuilds, useGameStore } from './gameStore';
 import { fromKey, isSamePlate, toKey } from './grid';
 import { herd } from './herd';
@@ -27,17 +27,38 @@ function start(blocks: BlockMap) {
 const sync = () => herd.sync(getWorld().blocks, `${game().currentBuildId}/${game().isTown}`, 0, getWorld().isOnPlate);
 beforeEach(() => start({}));
 
-test('a dinosaur lays after a minute, and again a minute after its egg is gone', () => {
-  const due = createNest();
-  const [trex, none] = [new Set<DinosaurType>(['trex']), new Set<DinosaurType>()];
+const [trex, none] = [new Set<DinosaurType>(['trex']), new Set<DinosaurType>()];
+
+test.each([[0, MIN_LAY_MS], [0.5, 90_000], [1, MAX_LAY_MS]])('a dinosaur lays between one and two minutes after it has no egg (%f)', (chance, wait) => {
+  const { due } = createNest(() => chance);
   expect(due(trex, none, 1000)).toEqual([]);
-  expect(due(trex, none, 999 + LAY_MS)).toEqual([]);
-  expect(due(trex, none, 1000 + LAY_MS)).toEqual(['trex']);
-  expect(due(trex, trex, 10 * LAY_MS)).toEqual([]);
-  expect(due(trex, none, 11 * LAY_MS)).toEqual([]);
-  expect(due(trex, none, 12 * LAY_MS)).toEqual(['trex']);
-  expect(due(none, none, 13 * LAY_MS)).toEqual([]);
-  expect(due(trex, none, 14 * LAY_MS)).toEqual([]);
+  expect(due(trex, none, 999 + wait)).toEqual([]);
+  expect(due(trex, none, 1000 + wait)).toEqual(['trex']);
+  // The time starts again when the egg is gone, or the dinosaur has been away.
+  expect(due(trex, trex, 10 * wait)).toEqual([]);
+  expect(due(trex, none, 11 * wait)).toEqual([]);
+  expect(due(trex, none, 12 * wait - 1)).toEqual([]);
+  expect(due(trex, none, 12 * wait)).toEqual(['trex']);
+  expect(due(none, none, 13 * wait)).toEqual([]);
+  expect(due(trex, none, 14 * wait)).toEqual([]);
+});
+
+test('eggs of all kinds come one at a time, with a pause between them', () => {
+  for (let round = 0; round < 200; round++) {
+    // Every tenth time, all of them want to lay at the same moment.
+    const nest = createNest(round % 10 === 0 ? () => 0.5 : Math.random);
+    const laid = new Map<DinosaurType, number>();
+    for (let now = 0; now <= MAX_LAY_MS + 4 * LAY_GAP_MS; now += 1000) {
+      const [type] = nest.due(new Set(DINOSAUR_TYPES), new Set(laid.keys()), now);
+      if (!type) continue;
+      nest.laid(now);
+      laid.set(type, now);
+    }
+    const times = [...laid.values()];
+    expect(times).toHaveLength(DINOSAUR_TYPES.length);
+    expect(times[0]).toBeGreaterThanOrEqual(MIN_LAY_MS);
+    times.slice(1).forEach((time, i) => expect(time - times[i]!).toBeGreaterThanOrEqual(LAY_GAP_MS));
+  }
 });
 
 test.each(DINOSAUR_TYPES)('%s lays its egg beside it, and a little one comes out', (type) => {

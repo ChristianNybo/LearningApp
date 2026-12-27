@@ -54,15 +54,18 @@ export function Eggs() {
   );
 
   useEffect(() => {
-    const due = createNest();
+    const nest = createNest();
     const timer = window.setInterval(() => {
       if (document.hidden || document.querySelector('dialog[open]')) return;
       const here = new Set(typesIn(getWorld().blocks).filter(isDinosaur));
       const withEgg = new Set(currentBuilds(useGameStore.getState()).flatMap((build) => typesIn(build.blocks)).flatMap((type) => layerOf(type) ?? []));
       const child = useViewStore.getState().isWalkMode ? camera.position : null;
       // One at a time, so that every egg is noticed. Without room for it, the dinosaur tries again soon.
-      const type = due(here, withEgg, performance.now()).find((kind) => useGameStore.getState().layEgg(kind, child));
-      if (type) useEggStore.getState().announce(type);
+      const now = performance.now();
+      const type = nest.due(here, withEgg, now).find((kind) => useGameStore.getState().layEgg(kind, child));
+      if (!type) return;
+      nest.laid(now);
+      useEggStore.getState().announce(type);
     }, CHECK_MS);
     return () => window.clearInterval(timer);
   }, [camera]);
