@@ -8,6 +8,7 @@ export const STARTER_BLOCKS: readonly BlockType[] = ['grass', 'wood', 'brick', '
 export const PACK_IDS = [
   ...(['colors', 'garden', 'roofs', 'floors', 'fences', 'castle', 'candy', 'magic', 'zoo', 'nature'] as const),
   ...(['smallanimals', 'farm', 'zebra', 'lion', 'crocodile', 'bear', 'giraffe', 'elephant'] as const),
+  'dinosaurs',
   ...(['copper', 'silver', 'solidgold'] as const),
 ] as const;
 export type PackId = (typeof PACK_IDS)[number];
@@ -54,6 +55,7 @@ export const PACKS: readonly Pack[] = [
   { id: 'bear', shelf: 'animals', price: 40, blocks: ['bear'] },
   { id: 'giraffe', shelf: 'animals', price: 40, blocks: ['giraffe'] },
   { id: 'elephant', shelf: 'animals', price: 48, blocks: ['elephant'] },
+  { id: 'dinosaurs', shelf: 'animals', price: 64, blocks: ['trex', 'triceratops', 'stegosaurus', 'longneck'] },
   { id: 'copper', shelf: 'metals', price: 40, blocks: ['copper'] },
   { id: 'silver', shelf: 'metals', price: 56, blocks: ['silver'] },
   { id: 'solidgold', shelf: 'metals', price: 80, blocks: ['solidgold'] },
@@ -72,7 +74,8 @@ export function blockGroups(ownedPacks: readonly PackId[], creativeMode: boolean
   const groups: BlockGroup[] = [{ id: 'starter', icon: 'brick', blocks: STARTER_BLOCKS }];
   for (const { id, shelf, blocks } of PACKS) {
     if (!creativeMode && !ownedPacks.includes(id)) continue;
-    const tab = shelf === 'blocks' ? id : shelf;
+    // Dinosaurs are a pack of their own, among many other animals.
+    const tab = shelf === 'blocks' || id === 'dinosaurs' ? id : shelf;
     const group = groups.find((item) => item.id === tab);
     if (group) group.blocks = [...group.blocks, ...blocks];
     else groups.push({ id: tab, icon: blocks[0]!, blocks });
@@ -139,6 +142,10 @@ const TRAITS: Partial<Record<BlockType, Traits>> = {
   sheep: { model: 'figure', isAnimal: true, size: [1, 2, 2] },
   crocodile: { model: 'figure', isAnimal: true, size: [1, 1, 3] },
   bear: { model: 'figure', isAnimal: true, size: [1, 2, 2] },
+  trex: { model: 'figure', isAnimal: true, size: [1, 2, 2] },
+  triceratops: { model: 'figure', isAnimal: true, size: [1, 2, 2] },
+  stegosaurus: { model: 'figure', isAnimal: true, size: [1, 2, 2] },
+  longneck: { model: 'figure', isAnimal: true, size: [1, 3, 3] },
   ice: { isSeeThrough: true },
   lava: { isGlowing: true },
   mushroom: { isPlant: true, isSeeThrough: true, isPassable: true },

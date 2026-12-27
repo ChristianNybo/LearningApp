@@ -73,6 +73,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 
 **Shop**
 - [ ] The shop has three parts: blocks, animals and metal. Large animals and metals are sold one by one, and each kind shares one tab in the block bar.
+- [ ] The dinosaurs (T-rex, triceratops, stegosaurus and longneck) are one pack with its own tab. They wander, get hungry and say their names like the other animals.
 - [ ] The first pack of animals is no longer sold or owned, but animals that were placed are still there.
 
 **Hungry animals**

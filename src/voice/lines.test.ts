@@ -8,6 +8,7 @@ import { FEED_REWARD, MIN_AMOUNT } from '../state/hunger';
 import { DEFAULT_SETTINGS } from '../state/settings';
 import { allSentences } from './lines';
 import recorded from './da-DK.json';
+import unrecorded from './unrecorded.json';
 import { clipKey, saysLetter, sentencesOf } from './sentences';
 
 const known = allSentences(daDK);
@@ -64,6 +65,7 @@ test('letters are left to the phone', () => {
 });
 
 test('the recordings match the recording list', () => {
-  expect([...known.keys()].filter((key) => !(key in recorded))).toEqual([]);
+  // The phone says what is left. The recording tool keeps the list: run it with --dry-run after changing a text.
+  expect([...known.keys()].filter((key) => !(key in recorded))).toEqual(unrecorded);
   expect(Object.keys(recorded).filter((key) => !known.has(key))).toEqual([]);
 });

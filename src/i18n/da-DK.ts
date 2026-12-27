@@ -17,6 +17,10 @@ const HUNGRY: Record<AnimalType, [animal: string, food: string]> = {
   bear: ['Bjørnen', 'jordbær'],
   giraffe: ['Giraffen', 'blade'],
   elephant: ['Elefanten', 'jordnødder'],
+  trex: ['T-rexen', 'bøffer'],
+  triceratops: ['Triceratopsen', 'bregner'],
+  stegosaurus: ['Stegosaurussen', 'svampe'],
+  longneck: ['Langhalsen', 'blade'],
 };
 
 export const daDK = {
@@ -123,6 +127,10 @@ export const daDK = {
     redslope: 'Rødt skråt tag',
     redslopeouter: 'Rødt skråt tag, udvendigt hjørne',
     redslopeinner: 'Rødt skråt tag, indvendigt hjørne',
+    trex: 'T-rex',
+    triceratops: 'Triceratops',
+    stegosaurus: 'Stegosaurus',
+    longneck: 'Langhals',
   },
 
   // Shop
@@ -151,6 +159,7 @@ export const daDK = {
       copper: 'Kobber',
       silver: 'Sølv',
       solidgold: 'Ægte guld',
+      dinosaurs: 'Dinosaurer',
     },
     shelves: { blocks: 'Klodser', animals: 'Dyr', metals: 'Metal' },
     /** For names that sound wrong after "Nu har du". */
@@ -161,6 +170,7 @@ export const daDK = {
       bear: 'bjørne',
       giraffe: 'giraffer',
       elephant: 'elefanter',
+      dinosaurs: 'dinosaurer',
     } as Partial<Record<string, string>>,
     price: (name: string, price: number) => `${name}, koster ${price} klodser`,
     owned: (name: string) => `${name}, har du allerede`,

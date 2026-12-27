@@ -19,6 +19,8 @@ const API_VERSION = '2026-08-14';
 const SAMPLE_RATE = 24000;
 const PARALLEL = 2;
 const INDEX_FILE = 'src/voice/da-DK.json';
+/** What the phone's voice says until it is recorded. */
+const UNRECORDED_FILE = 'src/voice/unrecorded.json';
 const PACK_FILE = 'src/voice/da-DK.bin';
 
 const ONES = 'nul et to tre fire fem seks syv otte ni ti elleve tolv tretten fjorten femten seksten sytten atten nitten'.split(' ');
@@ -106,7 +108,11 @@ const todo = [...sentences].filter(([key]) => !clips.has(key) || redo.includes(k
 const characters = todo.reduce((sum, [, sentence]) => sum + pronounceable(sentence).length, 0);
 console.log(`${sentences.size} sentences, ${todo.length} to record, about ${characters} credits`);
 
+const listUnrecorded = () =>
+  writeFile(UNRECORDED_FILE, `${JSON.stringify([...sentences.keys()].filter((key) => !clips.has(key)), null, 2)}\n`);
+
 async function save() {
+  await listUnrecorded();
   const entries = [...sentences.keys()].filter((key) => clips.has(key)).map((key) => [key, clips.get(key)]);
   let start = 0;
   const lines = entries.map(([key, { length }]) => {
@@ -119,7 +125,10 @@ async function save() {
   console.log(`Saved ${entries.length} clips, ${Math.round(start / 1024)} kB`);
 }
 
-if (process.argv.includes('--dry-run')) process.exit();
+if (process.argv.includes('--dry-run')) {
+  await listUnrecorded();
+  process.exit();
+}
 if (!process.env.CARTESIA_API_KEY) throw new Error('Set CARTESIA_API_KEY first');
 
 const queue = [...todo];

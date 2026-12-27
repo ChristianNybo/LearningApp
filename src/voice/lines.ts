@@ -1,10 +1,10 @@
 import { PACKS, traitsOf } from '../blocks/catalog';
 import { ANIMAL_TYPES } from '../blocks/food';
-import { GUIDE_IDS, GUIDES, typesIn, type GuideId } from '../blocks/guides';
+import { GUIDE_IDS, GUIDES, typesIn } from '../blocks/guides';
 import { REWARD_BLOCKS } from '../engine/round';
 import type { Strings } from '../i18n';
 import { FEED_REWARD, MIN_AMOUNT } from '../state/hunger';
-import { BLOCK_TYPES, type BlockType } from '../types';
+import { BLOCK_TYPES } from '../types';
 import { clipKey, sentencesOf } from './sentences';
 
 const MAX_NUMBER = 20;
@@ -13,19 +13,6 @@ const MAX_CHOICE = MAX_NUMBER + 3;
 
 /** The phone's voice says how many blocks there are above this. */
 export const MAX_COUNTED = 30;
-
-/** Not recorded yet, because the free credits ran out. Take a block off this list to record its name. */
-const UNRECORDED_BLOCKS: BlockType[] = [
-  ...(['brick', 'door', 'pink', 'water', 'gold', 'banner'] as const),
-  ...(['rainbow', 'whitefence', 'hedge', 'gate', 'bars', 'bardoor'] as const),
-  ...(['rock', 'hay', 'jungle', 'pawsign', 'snowblock'] as const),
-  ...(['sandstone', 'cactus', 'roofslope'] as const),
-];
-/** The same for the names of models. */
-const UNRECORDED_GUIDES: GuideId[] = [
-  ...(['egg', 'pterosaur', 'stegosaurus', 'longneck', 'trex', 'triceratops'] as const),
-  ...(['zoogate', 'penguins', 'savanna', 'crocodiles', 'farmyard', 'monkeys'] as const),
-];
 
 const range = (from: number, to: number) => Array.from({ length: Math.max(0, to - from + 1) }, (_, i) => from + i);
 
@@ -52,9 +39,8 @@ export function allSentences(strings: Strings): Map<string, string> {
     strings.guide.spoken,
     strings.guide.start,
     strings.guide.where,
-    ...GUIDE_IDS.filter((id) => !UNRECORDED_GUIDES.includes(id)).map((id) => strings.guide.done(strings.guide.built[id])),
+    ...GUIDE_IDS.map((id) => strings.guide.done(strings.guide.built[id])),
     ...GUIDE_IDS.flatMap((id) => typesIn(GUIDES[id]))
-      .filter((type) => !UNRECORDED_BLOCKS.includes(type))
       .map((type) => strings.guide.miss(strings.blocks[type])),
     ...range(0, MAX_COUNTED).map(strings.haveBlocks),
     strings.sequence,

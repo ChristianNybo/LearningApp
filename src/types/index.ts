@@ -20,6 +20,7 @@ export const BLOCK_TYPES = [
   ...(['woodstairs', 'stonestairs', 'roofslope', 'redslope'] as const),
   ...(['woodstairsouter', 'woodstairsinner', 'stonestairsouter', 'stonestairsinner'] as const),
   ...(['roofslopeouter', 'roofslopeinner', 'redslopeouter', 'redslopeinner'] as const),
+  ...(['trex', 'triceratops', 'stegosaurus', 'longneck'] as const),
 ] as const;
 export type BlockType = (typeof BLOCK_TYPES)[number];
 /** Quarter turns to the left. 0 rises towards -z, 1 towards -x, 2 towards +z and 3 towards +x. */

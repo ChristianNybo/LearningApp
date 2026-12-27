@@ -19,6 +19,10 @@ const HUNGRY: Record<AnimalType, [animal: string, food: string]> = {
   bear: ['Der Bär', 'Erdbeeren'],
   giraffe: ['Die Giraffe', 'Blätter'],
   elephant: ['Der Elefant', 'Erdnüsse'],
+  trex: ['Der T-Rex', 'Steaks'],
+  triceratops: ['Der Triceratops', 'Farne'],
+  stegosaurus: ['Der Stegosaurus', 'Pilze'],
+  longneck: ['Der Langhals', 'Blätter'],
 };
 
 export const deDE: Strings = {
@@ -125,6 +129,10 @@ export const deDE: Strings = {
     redslope: 'Rotes schräges Dach',
     redslopeouter: 'Rotes schräges Dach, Außenecke',
     redslopeinner: 'Rotes schräges Dach, Innenecke',
+    trex: 'T-Rex',
+    triceratops: 'Triceratops',
+    stegosaurus: 'Stegosaurus',
+    longneck: 'Langhals',
   },
 
   // Shop
@@ -153,6 +161,7 @@ export const deDE: Strings = {
       copper: 'Kupfer',
       silver: 'Silber',
       solidgold: 'Echtes Gold',
+      dinosaurs: 'Dinosaurier',
     },
     shelves: { blocks: 'Klötze', animals: 'Tiere', metals: 'Metall' },
     several: {
@@ -175,6 +184,7 @@ export const deDE: Strings = {
       giraffe: 'Giraffen',
       elephant: 'Elefanten',
       solidgold: 'echtes Gold',
+      dinosaurs: 'Dinosaurier',
     },
     price: (name, price) => `${name}, Preis: ${blocks(price)}`,
     owned: (name) => `${name}, hast du schon`,

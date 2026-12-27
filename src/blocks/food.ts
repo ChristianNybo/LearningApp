@@ -16,6 +16,10 @@ export const FOODS = {
   bear: '🍓',
   giraffe: '🍃',
   elephant: '🥜',
+  trex: '🥩',
+  triceratops: '🌿',
+  stegosaurus: '🍄',
+  longneck: '🍃',
 } as const satisfies Partial<Record<BlockType, string>>;
 
 export type AnimalType = keyof typeof FOODS;
