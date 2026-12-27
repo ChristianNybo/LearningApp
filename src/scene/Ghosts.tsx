@@ -8,9 +8,9 @@ import { useWorld } from '../state/world';
 import { BlockInstances, type Cell, type Kind } from './Blocks';
 
 /** How clearly a missing block shows: the chosen kind, others that can be placed now, and later layers. */
-const CHOSEN = 0.65;
-const OPEN = 0.4;
-const LATER = 0.22;
+const CHOSEN = 0.6;
+const OPEN = 0.42;
+const LATER = 0.06;
 const IN_TOWN = 0.3;
 
 /** The missing blocks of a model, as see-through copies. */
