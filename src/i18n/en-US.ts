@@ -202,6 +202,22 @@ export const enUS: Strings = {
 
   animalName: (name) => `${name}!`,
 
+  guide: {
+    title: 'Build a model',
+    short: 'Model',
+    spoken: 'What do you want to build?',
+    start: 'Choose a block, and tap the see-through blocks.',
+    where: 'Tap the see-through blocks.',
+    miss: (name) => `Another block goes here. ${name}!`,
+    names: { tree: 'Tree', robot: 'Robot', rocket: 'Rocket', boat: 'Boat', house: 'House', castle: 'Castle' },
+    /** Used in `done`. */
+    built: { tree: 'a tree', robot: 'a robot', rocket: 'a rocket', boat: 'a boat', house: 'a house', castle: 'a castle' },
+    done: (name) => `Hooray! You built ${name}!`,
+    cheer: 'Finished!',
+    offer: (name, count) => `${name}, ${count} blocks`,
+    left: (name, count) => `${name}, ${count} missing`,
+  },
+
   hunger: {
     title: 'A hungry animal',
     give: 'Give food',

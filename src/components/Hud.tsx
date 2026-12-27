@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { getStrings, useStrings } from '../i18n';
 import { speech } from '../services/speech';
-import { useGameStore } from '../state/gameStore';
+import { guideOf, useGameStore } from '../state/gameStore';
 import { useHungerStore } from '../state/hunger';
 import { useViewStore } from '../state/viewStore';
+import { GuideBar } from './GuideBar';
+import { GuideDone } from './GuideDone';
+import { GuidePanel } from './GuidePanel';
 import { Hotbar } from './Hotbar';
 import { BuildsPanel } from './BuildsPanel';
 import { BlockIcon, BuildsIcon, HomeIcon, PlusIcon } from './icons';
@@ -48,6 +51,13 @@ export function Hud() {
     setIsMoving(true);
   }, []);
   const closeMoving = useCallback(() => setIsMoving(false), []);
+  const guide = useGameStore(guideOf);
+  const [isPicking, setIsPicking] = useState(false);
+  const openModels = useCallback(() => {
+    setIsChoosing(false);
+    setIsPicking(true);
+  }, []);
+  const closeModels = useCallback(() => setIsPicking(false), []);
   const [isShopping, setIsShopping] = useState(false);
   const openShop = useCallback(() => setIsShopping(true), []);
   const closeShop = useCallback(() => setIsShopping(false), []);
@@ -136,11 +146,13 @@ export function Hud() {
             {strings.earn}
           </button>
         </div>
-        <Hotbar onOpenShop={openShop} />
+        {guide ? <GuideBar guide={guide} /> : <Hotbar onOpenShop={openShop} />}
       </div>
       {feeding && <FeedingRound animal={feeding} />}
       {isLearning && <LearningRound onClose={closeLearning} />}
-      {isChoosing && <BuildsPanel onClose={closeBuilds} onMove={openMoving} />}
+      {isChoosing && <BuildsPanel onClose={closeBuilds} onMove={openMoving} onModels={openModels} />}
+      {isPicking && <GuidePanel onClose={closeModels} />}
+      <GuideDone />
       {isMoving && <TownPanel onClose={closeMoving} />}
       {isShopping && <ShopPanel onClose={closeShop} onEarn={earnFromShop} />}
       {isParentOpen && <ParentPanel onClose={closeParent} />}

@@ -6,7 +6,7 @@ export const CAMERA_TARGET = [GRID_SIZE / 2, 1, GRID_SIZE / 2] as const;
 /** Height that should fit in the Home view along with the full ground grid. */
 const FRAMED_HEIGHT = 3;
 const MARGIN = 0.95;
-const PLATE = { width: GRID_SIZE, depth: GRID_SIZE };
+const PLATE = { width: GRID_SIZE, depth: GRID_SIZE, height: FRAMED_HEIGHT };
 
 export interface HomeView {
   /** Horizontal angle around the grid, in radians. */
@@ -45,7 +45,7 @@ export function computeHomeView(width: number, height: number, hudTop: number, h
   const [sinA, cosA, sinP, cosP] = [Math.sin(azimuth), Math.cos(azimuth), Math.sin(polar), Math.cos(polar)];
   const corners: { right: number; up: number; toward: number }[] = [];
   for (const dx of [-size.width / 2, size.width / 2]) {
-    for (const y of [0, FRAMED_HEIGHT]) {
+    for (const y of [0, size.height]) {
       for (const dz of [-size.depth / 2, size.depth / 2]) {
         const dy = y - CAMERA_TARGET[1];
         const forward = dx * sinA + dz * cosA;

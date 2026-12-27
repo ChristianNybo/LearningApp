@@ -9,6 +9,7 @@ import {
   MeshLambertMaterial,
   PlaneGeometry,
   SRGBColorSpace,
+  Vector3,
   type BufferGeometry,
   type InstancedMesh,
   type Material,
@@ -44,6 +45,7 @@ const shapes = Object.fromEntries(SHAPES.map((shape) => [shape, createShapeGeome
 const flat = new PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.512, 0);
 const matrix = new Matrix4();
 
+
 interface Look {
   geometry: BufferGeometry;
   material: Material | Material[];
@@ -57,7 +59,7 @@ function toTexture(picture: HTMLCanvasElement) {
 }
 
 /** What instances are drawn together: a type, with the sides that a road or fence joins. Flat ones lie on the ground. */
-interface Kind {
+export interface Kind {
   type: BlockType;
   isFlat: boolean;
   links: number;
@@ -91,16 +93,29 @@ function createLook({ type, isFlat, links }: Kind): Look {
 /** Created the first time a block type is used, then kept. */
 const looks = new Map<string, Look>();
 const nameOf = ({ type, isFlat, links }: Kind) => `${type}/${isFlat}/${links}`;
-function lookOf(kind: Kind) {
-  const name = nameOf(kind);
-  if (!looks.has(name)) looks.set(name, createLook(kind));
+function lookOf(kind: Kind, opacity = 1): Look {
+  const name = opacity === 1 ? nameOf(kind) : `${nameOf(kind)}/${opacity}`;
+  if (!looks.has(name)) looks.set(name, opacity === 1 ? createLook(kind) : fade(lookOf(kind), opacity));
   return looks.get(name)!;
 }
 
-function BlockInstances({ kind, cells }: { kind: Kind; cells: Cell[] }) {
+/** A see-through copy. */
+function fade({ geometry, material }: Look, opacity: number): Look {
+  const copy = (solid: Material) => {
+    const faded = solid.clone();
+    Object.assign(faded, { transparent: true, opacity, alphaTest: 0 });
+    return faded;
+  };
+  return { geometry, material: Array.isArray(material) ? material.map(copy) : copy(material) };
+}
+
+/** Missing blocks are a little smaller, so that they never flicker against real ones. */
+const GHOST_SCALE = new Vector3(0.92, 0.92, 0.92);
+
+export function BlockInstances({ kind, cells, opacity }: { kind: Kind; cells: Cell[]; opacity?: number }) {
   const mesh = useRef<InstancedMesh>(null);
   const invalidate = useThree((state) => state.invalidate);
-  const { geometry, material } = lookOf(kind);
+  const { geometry, material } = lookOf(kind, opacity);
   // Grow in powers of two, so the GPU buffer is rarely reallocated.
   const capacity = 2 ** Math.ceil(Math.log2(Math.max(cells.length, 32)));
 
@@ -108,12 +123,13 @@ function BlockInstances({ kind, cells }: { kind: Kind; cells: Cell[] }) {
     if (!mesh.current) return;
     cells.forEach(({ x, y, z, turn }, index) => {
       matrix.makeRotationY((turn * Math.PI) / 2).setPosition(x + 0.5, y + 0.5, z + 0.5);
+      if (opacity !== undefined) matrix.scale(GHOST_SCALE);
       mesh.current!.setMatrixAt(index, matrix);
     });
     mesh.current.count = cells.length;
     mesh.current.instanceMatrix.needsUpdate = true;
     invalidate();
-  }, [cells, capacity, invalidate]);
+  }, [cells, capacity, invalidate, opacity]);
 
   return (
     <instancedMesh
@@ -121,6 +137,8 @@ function BlockInstances({ kind, cells }: { kind: Kind; cells: Cell[] }) {
       ref={mesh}
       args={[geometry, material, capacity]}
       frustumCulled={false}
+      // Clearest first, so that later layers do not hide what can be placed now.
+      renderOrder={opacity === undefined ? 0 : 2 - opacity}
       dispose={null}
     />
   );
@@ -131,7 +149,7 @@ export function Blocks() {
   const { blocks } = world;
   const context = useGameStore((state) => state.currentBuildId);
   const isTown = useGameStore((state) => state.isTown);
-  useLayoutEffect(() => herd.sync(blocks, `${context}/${isTown}`, performance.now(), world.isOnPlate), [blocks, context, isTown, world]);
+  useLayoutEffect(() => herd.sync(blocks, `${context}/${isTown}`, performance.now(), (cell) => world.isOnPlate(cell) && world.modelAt(cell) === null), [blocks, context, isTown, world]);
   const groups = useMemo(() => {
     const found = new Map<string, { kind: Kind; cells: Cell[] }>();
     for (const [key, block] of Object.entries(blocks)) {

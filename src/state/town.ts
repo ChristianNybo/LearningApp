@@ -1,5 +1,6 @@
 import type { Build, BlockMap, Coordinates, Town } from '../types';
 import { traitsOf } from '../blocks/catalog';
+import { ghostsOf } from '../blocks/guides';
 import { typeOf } from '../blocks/placed';
 import { fromKey, GRID_SIZE, GROUND_Y, isInBounds, MAX_HEIGHT, toKey } from './grid';
 
@@ -25,8 +26,8 @@ export function arrangeTown(town: Town, builds: Build[], currentBuildId: number)
     const id = town[plot] ?? null;
     return builds.some((build) => build.id === id) ? id : null;
   });
-  for (const { id, blocks } of builds) {
-    if (plots.includes(id) || (id !== currentBuildId && Object.keys(blocks).length === 0)) continue;
+  for (const { id, blocks, guide } of builds) {
+    if (plots.includes(id) || (id !== currentBuildId && !guide && Object.keys(blocks).length === 0)) continue;
     const free = nextFreePlot(plots);
     if (free !== null) plots[free] = id;
   }
@@ -43,6 +44,10 @@ export interface World {
   maxZ: number;
   /** Neighbouring plots around a single plate, as steps in x and z. */
   neighbours: { dx: number; dz: number }[];
+  /** The missing blocks of models that are being built. */
+  ghosts: BlockMap;
+  /** The build with an unfinished model that a cell belongs to. In the town, those plates are left alone. */
+  modelAt: (cell: Coordinates) => number | null;
   /** Whether a cell belongs to a plate that is shown, and not to a gap between them. */
   isOnPlate: (cell: Coordinates) => boolean;
 }
@@ -86,7 +91,7 @@ export function saveTown(
     const id = next.town[plot] ?? startBuild(next.builds, next.town);
     next.town[plot] = id;
     const index = next.builds.findIndex((build) => build.id === id);
-    if (!copied.has(id)) next.builds[index] = { id, blocks: { ...next.builds[index]!.blocks } };
+    if (!copied.has(id)) next.builds[index] = { ...next.builds[index]!, blocks: { ...next.builds[index]!.blocks } };
     copied.add(id);
     const { blocks } = next.builds[index]!;
     const local = toKey({ x: x - Math.floor(x / GRID_SIZE) * GRID_SIZE, y, z: z - Math.floor(z / GRID_SIZE) * GRID_SIZE });
@@ -101,6 +106,7 @@ export function saveTown(
 export function townWorld(town: Town, builds: Build[], currentBuildId: number): World {
   const home = Math.max(0, town.indexOf(currentBuildId));
   const blocks: BlockMap = {};
+  const ghosts: BlockMap = {};
   const bounds = { ...PLATE_BOUNDS };
   town.forEach((id, plot) => {
     const build = builds.find((item) => item.id === id);
@@ -109,16 +115,25 @@ export function townWorld(town: Town, builds: Build[], currentBuildId: number): 
       (columnOf(plot) - columnOf(home)) * GRID_SIZE,
       (rowOf(plot) - rowOf(home)) * GRID_SIZE,
     ];
-    for (const [key, block] of Object.entries(build.blocks)) {
-      const { x, y, z } = fromKey(key);
-      blocks[toKey({ x: x + offsetX, y, z: z + offsetZ })] = block;
-    }
+    const show = (from: BlockMap, to: BlockMap) => {
+      for (const [key, block] of Object.entries(from)) {
+        const { x, y, z } = fromKey(key);
+        to[toKey({ x: x + offsetX, y, z: z + offsetZ })] = block;
+      }
+    };
+    show(build.blocks, blocks);
+    show(ghostsOf(build.guide, build.blocks), ghosts);
     bounds.minX = Math.min(bounds.minX, offsetX);
     bounds.minZ = Math.min(bounds.minZ, offsetZ);
     bounds.maxX = Math.max(bounds.maxX, offsetX + GRID_SIZE);
     bounds.maxZ = Math.max(bounds.maxZ, offsetZ + GRID_SIZE);
   });
-  return { ...bounds, blocks, neighbours: [], isOnPlate: (cell) => isOnPlate(town, currentBuildId, cell) };
+  const modelAt = (cell: Coordinates) => {
+    const plot = plotAt(town, currentBuildId, cell);
+    const build = plot === null ? undefined : builds.find(({ id }) => id === town[plot]);
+    return build?.guide ? build.id : null;
+  };
+  return { ...bounds, blocks, ghosts, neighbours: [], modelAt, isOnPlate: (cell) => isOnPlate(town, currentBuildId, cell) };
 }
 
 const SIDES = [
@@ -156,5 +171,6 @@ export function plateWorld(blocks: BlockMap, town: Town, builds: Build[], curren
       if (block) strips[toKey({ x: x + dx * GRID_SIZE, y: GROUND_Y, z: z + dz * GRID_SIZE })] = typeOf(block);
     }
   }
-  return { ...PLATE_BOUNDS, blocks: neighbours.length ? { ...blocks, ...strips } : blocks, neighbours, isOnPlate: isInBounds };
+  const ghosts = ghostsOf(builds.find(({ id }) => id === currentBuildId)?.guide, blocks);
+  return { ...PLATE_BOUNDS, ghosts, modelAt: () => null, blocks: neighbours.length ? { ...blocks, ...strips } : blocks, neighbours, isOnPlate: isInBounds };
 }

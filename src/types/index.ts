@@ -1,3 +1,5 @@
+import type { GuideId } from '../blocks/guides';
+
 export const LOCALE_CODES = ['da-DK', 'en-US', 'de-DE'] as const;
 export type LocaleCode = (typeof LOCALE_CODES)[number];
 /** Saved by name, so existing names must not change. */
@@ -41,6 +43,8 @@ export interface Build {
   /** Also the number shown on its picture. */
   id: number;
   blocks: BlockMap;
+  /** The model that is being built here. Gone once it is finished. */
+  guide?: GuideId;
 }
 
 /** The build on each plot of the town, by id, or null for an empty plot. */

@@ -22,6 +22,18 @@ export function useGameAudio() {
         else sfx.place();
       }
       const justRanOut = !now.settings.creativeMode && isEdit && now.inventory === 0 && before.inventory > 0;
+      const { guideDone, guideMiss } = now;
+      if (guideDone && guideDone !== before.guideDone) {
+        const { guide, locale } = getStrings();
+        sfx.celebrate();
+        void speech.speak(guide.done(guide.built[guideDone.guide]), locale);
+        return;
+      }
+      if (guideMiss && guideMiss !== before.guideMiss) {
+        const { guide, blocks, locale } = getStrings();
+        sfx.retry();
+        void speech.speak(guideMiss.type ? guide.miss(blocks[guideMiss.type]) : guide.where, locale);
+      }
       if (justRanOut || now.emptyPoolNudges !== before.emptyPoolNudges) {
         const strings = getStrings();
         void speech.speak(strings.outOfBlocks, strings.locale);

@@ -2,8 +2,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Raycaster, Vector2, Vector3, type Mesh, type MeshBasicMaterial } from 'three';
 import { traitsOf } from '../blocks/catalog';
+import { openGhosts } from '../blocks/guides';
 import { turnTowards, typeOf } from '../blocks/placed';
-import { areaOf, useGameStore } from '../state/gameStore';
+import { areaOf, guideOf, useGameStore } from '../state/gameStore';
 import { GROUND_Y, toKey } from '../state/grid';
 import { herd } from '../state/herd';
 import { useHungerStore } from '../state/hunger';
@@ -85,6 +86,27 @@ export function Interaction() {
     return { key: homes.get(toKey(cell)) ?? toKey(cell), type: typeOf(block) };
   }).current;
 
+  /** The missing block of the model under a point, if it can be placed now. */
+  const ghostAt = useRef((clientX: number, clientY: number): Coordinates | null => {
+    const { origin, direction } = aim(clientX, clientY);
+    const { blocks, ghosts, ...bounds } = getLivingWorld();
+    const open = openGhosts(ghosts);
+    // Tapped as whole cells, whatever their shape.
+    const cells = Object.fromEntries(Object.keys(open).map((key) => [key, 'wood' as const]));
+    const block = pickVoxel(origin, direction, { ...cells, ...blocks }, bounds)?.block;
+    return block && open[toKey(block)] ? block : null;
+  }).current;
+
+  /** The unfinished model under a tap in the town, which is built on its own plate. */
+  const modelAt = useRef((clientX: number, clientY: number) => {
+    if (!useGameStore.getState().isTown) return null;
+    const { origin, direction } = aim(clientX, clientY);
+    const { blocks, ghosts, ...world } = getLivingWorld();
+    const pick = pickVoxel(origin, direction, { ...ghosts, ...blocks }, world);
+    const cell = pick?.block ?? pick?.place;
+    return cell ? world.modelAt(cell) : null;
+  }).current;
+
   /** The point in the town under a tap, if the squares there are too small to build on. */
   const farPointAt = useRef((clientX: number, clientY: number) => {
     const { isWalkMode, hudTop, hudBottom } = useViewStore.getState();
@@ -102,6 +124,7 @@ export function Interaction() {
   const targetAt = useRef((clientX: number, clientY: number): Coordinates | null => {
     if (animalAt(clientX, clientY)) return null;
     const { mode, selectedBlock } = useGameStore.getState();
+    if (mode === 'build' && guideOf(useGameStore.getState())) return ghostAt(clientX, clientY);
     const { block, place, blocks } = pickAt(clientX, clientY);
     if (mode === 'break') return block;
     if (!place) return null;
@@ -138,13 +161,23 @@ export function Interaction() {
         invalidate();
         return;
       }
+      const model = modelAt(event.clientX, event.clientY);
+      if (model !== null) {
+        useGameStore.getState().openBuild(model);
+        useViewStore.getState().requestHome();
+        return;
+      }
       const far = farPointAt(event.clientX, event.clientY);
       if (far) {
         useViewStore.getState().requestCloseUp(far.x, far.z);
         return;
       }
       const at = targetAt(event.clientX, event.clientY);
-      if (!at) return;
+      if (!at) {
+        const state = useGameStore.getState();
+        if (guideOf(state) && state.mode === 'build') state.missGuide();
+        return;
+      }
       const { mode, placeBlock, breakBlock } = useGameStore.getState();
       const changed = mode === 'build' ? placeBlock(at, facing()) : breakBlock(at);
       if (changed) {
@@ -177,7 +210,7 @@ export function Interaction() {
       window.removeEventListener('blur', onBlur);
       unsubscribe();
     };
-  }, [animalAt, canvas, facing, farPointAt, invalidate, targetAt]);
+  }, [animalAt, canvas, facing, farPointAt, invalidate, modelAt, targetAt]);
 
   useFrame(() => {
     if (!ghost.current || !pulse.current) return;

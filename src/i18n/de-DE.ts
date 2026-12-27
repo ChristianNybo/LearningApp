@@ -200,6 +200,22 @@ export const deDE: Strings = {
 
   animalName: (name) => `${name}!`,
 
+  guide: {
+    title: 'Ein Modell bauen',
+    short: 'Modell',
+    spoken: 'Was möchtest du bauen?',
+    start: 'Wähle einen Klotz und tippe auf die durchsichtigen Klötze.',
+    where: 'Tippe auf die durchsichtigen Klötze.',
+    miss: (name) => `Hier passt ein anderer Klotz. ${name}!`,
+    names: { tree: 'Baum', robot: 'Roboter', rocket: 'Rakete', boat: 'Boot', house: 'Haus', castle: 'Burg' },
+    /** Used in `done`. */
+    built: { tree: 'einen Baum', robot: 'einen Roboter', rocket: 'eine Rakete', boat: 'ein Boot', house: 'ein Haus', castle: 'eine Burg' },
+    done: (name) => `Hurra! Du hast ${name} gebaut!`,
+    cheer: 'Fertig!',
+    offer: (name, count) => `${name}, ${count} Klötze`,
+    left: (name, count) => `${name}, ${count} fehlen`,
+  },
+
   hunger: {
     title: 'Ein hungriges Tier',
     give: 'Futter geben',

@@ -1,8 +1,9 @@
 import { herd } from './herd';
 import { BLOCK_TYPES, type BlockMap, type BlockType, type Build, type Coordinates, type GameSettings, type PlacedBlock, type Town } from '../types';
 import { availableBlocks, isTurnable, PACK_IDS, traitsOf, type PackId } from '../blocks/catalog';
+import { ghostsOf, GUIDE_IDS } from '../blocks/guides';
 import { typeOf } from '../blocks/placed';
-import { currentBuilds, settledGame, STARTING_BLOCKS, useGameStore } from './gameStore';
+import { currentBuilds, settledGame, STARTING_BLOCKS, usableBlock, useGameStore } from './gameStore';
 import { fromKey, isGroundCell, isInBounds, toKey } from './grid';
 import { parseSettings } from './settings';
 import { TOWN_COLUMNS, TOWN_ROWS } from './town';
@@ -12,10 +13,10 @@ export const SAVE_KEY = 'learning-app:save';
 export const BACKUP_KEY = 'learning-app:save-backup';
 const SAVE_DELAY_MS = 300;
 
-/** Also the content of a backup file. Version 1 had a single `blocks` map instead of builds. */
 /** How often the places of the animals are saved. */
 const ANIMALS_MS = 5000;
 
+/** Also the content of a backup file. Version 1 had a single `blocks` map instead of builds. */
 export interface SaveState {
   schemaVersion: 2;
   builds: Build[];
@@ -68,7 +69,11 @@ function parseBuilds(value: unknown[]): Build[] {
     if (!isRecord(item) || !isRecord(item.blocks)) continue;
     const isUsable = Number.isSafeInteger(item.id) && (item.id as number) > 0 && builds.every(({ id }) => id !== item.id);
     const id = isUsable ? (item.id as number) : Math.max(0, ...builds.map((build) => build.id)) + 1;
-    builds.push({ id, blocks: parseBlocks(item.blocks) });
+    const blocks = parseBlocks(item.blocks);
+    const guide = GUIDE_IDS.find((name) => name === item.guide);
+    // A model that has nothing left to build is an ordinary build.
+    const isOpen = Object.keys(ghostsOf(guide, blocks)).length > 0;
+    builds.push(isOpen ? { id, blocks, guide } : { id, blocks });
   }
   return builds;
 }
@@ -113,6 +118,7 @@ export function applySave({ schemaVersion: _version, ...save }: SaveState) {
   useGameStore.setState({ ...save, blocks, lastTurnable: null });
   // Makes sure that every build has a plot.
   if (save.isTown) useGameStore.getState().enterTown();
+  useGameStore.setState({ selectedBlock: usableBlock(useGameStore.getState()) });
 }
 
 export function serializeGame(): string {

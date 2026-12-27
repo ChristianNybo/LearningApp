@@ -324,3 +324,7 @@ body {
     animation: none;
   }
 }
+
+.guide-done {
+  top: calc(env(safe-area-inset-top) + 5rem);
+}

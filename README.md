@@ -91,6 +91,13 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 - [ ] Legs move when animals walk, without sliding much. The penguin waddles, and the monkey gets up to walk and sits down again.
 - [ ] An animal behind a fence can be tapped between the bars, and *Fjern* removes a large one from any side.
 
+**Models**
+- [ ] *Model* in the picture menu offers six models with the number of blocks each one takes. The model shows as see-through blocks on a new plate.
+- [ ] Only the right block fits, from the bottom layer up, and each costs one block. A wrong one costs nothing: the voice names the right one, and it pulses in the row.
+- [ ] The blocks of a model can be used even if their pack has not been bought. The numbers show how many are missing.
+- [ ] A finished model is celebrated, and is then a build like any other. An unfinished one is still there after closing the game.
+- [ ] In *Min by*, animals stay off unfinished models, and a tap on one opens its plate.
+
 **Min by**
 - [ ] *Min by* in the picture menu shows them all side by side, from above and in walking mode.
 - [ ] The whole town can be built on, from above and in walking mode, also across the edges between plates. Building on an empty plot starts a new plate there.

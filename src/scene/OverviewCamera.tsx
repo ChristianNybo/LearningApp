@@ -3,7 +3,9 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { Spherical, Vector3, type PerspectiveCamera } from 'three';
 import { useViewStore } from '../state/viewStore';
-import { useGameStore } from '../state/gameStore';
+import { GUIDES } from '../blocks/guides';
+import { fromKey } from '../state/grid';
+import { guideOf, useGameStore } from '../state/gameStore';
 import { useWorld } from '../state/world';
 import { CAMERA_FOV, CAMERA_TARGET, computeHomeView } from './framing';
 import { fly, readPose, setLens, type PoseFlight } from './pose';
@@ -41,13 +43,20 @@ export function OverviewCamera() {
   const homeRequests = useViewStore((state) => state.homeRequests);
 
   const { minX, minZ, maxX, maxZ } = useWorld();
-  const target = useMemo(
-    () => new Vector3((minX + maxX) / 2, CAMERA_TARGET[1], (minZ + maxZ) / 2),
-    [minX, minZ, maxX, maxZ],
-  );
+  const guide = useGameStore(guideOf);
+  /** What Home shows: everything, or just the model while one is being built, so its blocks are easy to tap. */
+  const frame = useMemo(() => {
+    if (!guide) return { x: (minX + maxX) / 2, z: (minZ + maxZ) / 2, width: maxX - minX, depth: maxZ - minZ, height: 3 };
+    const cells = Object.keys(GUIDES[guide]).map(fromKey);
+    const [xs, zs] = [cells.map(({ x }) => x), cells.map(({ z }) => z)];
+    const [left, right, back, front] = [Math.min(...xs), Math.max(...xs) + 1, Math.min(...zs), Math.max(...zs) + 1];
+    const height = Math.max(...cells.map(({ y }) => y)) + 1;
+    return { x: (left + right) / 2, z: (back + front) / 2, width: right - left + 2, depth: front - back + 2, height };
+  }, [guide, minX, minZ, maxX, maxZ]);
+  const target = useMemo(() => new Vector3(frame.x, CAMERA_TARGET[1], frame.z), [frame]);
   const home = useMemo(
-    () => computeHomeView(width, height, hudTop, hudBottom, { width: maxX - minX, depth: maxZ - minZ }),
-    [width, height, hudTop, hudBottom, minX, minZ, maxX, maxZ],
+    () => computeHomeView(width, height, hudTop, hudBottom, frame),
+    [width, height, hudTop, hudBottom, frame],
   );
   /** Set while returning from walking mode. The orbit controls wait until it is done. */
   const arrival = useRef<PoseFlight | null>(null);
@@ -56,6 +65,7 @@ export function OverviewCamera() {
   const framedDistance = useRef<number | null>(null);
   const hasMoved = useRef(false);
   const flight = useRef<Flight | null>(null);
+  const framedGuide = useRef(guide);
   /** What the camera looks at. In the town it can be moved away from the middle. */
   const focus = useRef(() => controls.current?.target ?? target).current;
 
@@ -64,7 +74,17 @@ export function OverviewCamera() {
     const from = arrival.current?.from ?? readPose(camera);
     // Centre the grid between the HUD bars rather than in the full canvas.
     setLens(camera, width, height, CAMERA_FOV, home.shiftY);
-    if (framedDistance.current === null || !hasMoved.current) {
+    const isOnItsWay = flight.current?.isHome === true || framedGuide.current !== guide;
+    if (framedDistance.current !== null && isOnItsWay) {
+      // Glide to a model that is started, and back out when it is finished, also if the HUD changes meanwhile.
+      const { radius, phi, theta } = readCamera(camera, focus());
+      flight.current = {
+        start: performance.now(),
+        from: { radius, polar: phi, azimuth: theta, target: focus().clone() },
+        to: { radius: home.distance, polar: home.polar, azimuth: home.azimuth, target },
+        isHome: true,
+      };
+    } else if (framedDistance.current === null || !hasMoved.current) {
       moveCamera(camera, target, home.distance, home.polar, home.azimuth);
     } else {
       // Rotating the phone keeps the child's angle and relative zoom.
@@ -72,8 +92,9 @@ export function OverviewCamera() {
       const radius = current.radius * (home.distance / framedDistance.current);
       moveCamera(camera, focus(), radius, current.phi, current.theta);
     }
+    if (!isOnItsWay) flight.current = null;
     framedDistance.current = home.distance;
-    flight.current = null;
+    framedGuide.current = guide;
     if (isReturning || arrival.current) {
       arrival.current = { start: arrival.current?.start ?? performance.now(), from, to: readPose(camera) };
       fly(camera, width, height, arrival.current);
@@ -81,7 +102,7 @@ export function OverviewCamera() {
     }
     camera.userData.hasOverview = true;
     invalidate();
-  }, [camera, height, home, invalidate, target, width]);
+  }, [camera, focus, guide, height, home, invalidate, target, width]);
 
   const flyTo = useRef((to: Flight['to'], isHome: boolean) => {
     if (controls.current) {
@@ -185,7 +206,7 @@ export function OverviewCamera() {
       dampingFactor={0.15}
       rotateSpeed={0.7}
       minDistance={8}
-      maxDistance={home.distance * 1.5}
+      maxDistance={Math.max(home.distance, computeHomeView(width, height, hudTop, hudBottom).distance) * 1.5}
       minPolarAngle={0.1}
       maxPolarAngle={Math.PI / 2 - 0.08}
     />

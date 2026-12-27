@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import type { BlockMap, BlockType, Build, Coordinates, GameSettings, InteractionMode, Town, Turn } from '../types';
 import { availableBlocks, PACKS, STARTER_BLOCKS, isTurnable, traitsOf, type PackId } from '../blocks/catalog';
+import { ghostsOf, GUIDES, openGhosts, typesIn, type GuideId } from '../blocks/guides';
 import { occupantOf } from '../blocks/space';
 import { placed, typeOf } from '../blocks/placed';
 import { fromKey, GROUND_Y, isInBounds, toKey } from './grid';
@@ -33,6 +34,10 @@ interface GameState {
   lastEdit: { isRemoval: boolean } | null;
   /** Cell in the shown world of the last block that can be turned. Stairs and roofs beside it get the same direction. */
   lastTurnable: string | null;
+  /** The last tap that did not fit the model: the block that belongs there, or null beside the model. */
+  guideMiss: { type: BlockType | null } | null;
+  /** The model that was finished last. A new object each time. */
+  guideDone: { guide: GuideId } | null;
   /** Counts attempts to build with an empty pool, so the HUD can react gently. */
   emptyPoolNudges: number;
   setMode: (mode: InteractionMode) => void;
@@ -56,6 +61,10 @@ interface GameState {
   clearWorld: () => void;
   /** Puts the open build away and starts an empty one. An empty build is simply reused. */
   startNewBuild: () => void;
+  /** Like a new build, but with a model to build after. */
+  startGuide: (guide: GuideId) => void;
+  /** Tells the child where to tap. */
+  missGuide: () => void;
   openBuild: (id: number) => void;
   /** Removes a build and returns its blocks to the pool. */
   deleteBuild: (id: number) => void;
@@ -85,7 +94,19 @@ export function turnableAt(blocks: BlockMap, key: string | null) {
 
 const nextId = (builds: Build[]) => Math.max(0, ...builds.map(({ id }) => id)) + 1;
 
-const isEmpty = ({ blocks }: Build) => Object.keys(blocks).length === 0;
+const isEmpty = ({ blocks, guide }: Build) => !guide && Object.keys(blocks).length === 0;
+
+/** The model on the open plate. In the town, nothing is built on models. */
+export const guideOf = ({ builds, currentBuildId, isTown }: Pick<GameState, 'builds' | 'currentBuildId' | 'isTown'>) =>
+  isTown ? undefined : builds.find(({ id }) => id === currentBuildId)?.guide;
+
+/** Keeps the chosen block if it can be used here, and otherwise picks one that can. Models lend blocks from every pack. */
+export function usableBlock(state: GameState): BlockType {
+  const guide = guideOf(state);
+  const usable = guide ? typesIn(openGhosts(ghostsOf(guide, state.blocks))) : availableBlocks(state.ownedPacks, state.settings.creativeMode);
+  const all = guide ? typesIn(GUIDES[guide]) : usable;
+  return all.includes(state.selectedBlock) ? state.selectedBlock : (usable[0] ?? STARTER_BLOCKS[0]!);
+}
 
 /** An empty build without a plot, which can be used before starting another. */
 const spareBuild = (builds: Build[], town: Town) => builds.find((build) => isEmpty(build) && !town.includes(build.id));
@@ -115,7 +136,7 @@ export function areaOf(state: GameState): Area {
   const canStart = builds.length < MAX_BUILDS || spareBuild(builds, town) !== undefined;
   return {
     blocks: world.blocks,
-    isInside: (cell) => isInWorld(world, cell) && (canStart || world.isOnPlate(cell)),
+    isInside: (cell) => isInWorld(world, cell) && world.modelAt(cell) === null && (canStart || world.isOnPlate(cell)),
     save: (blocks) => {
       const saved = saveTown(world.blocks, blocks, { town, builds, currentBuildId }, startBuild);
       return { ...saved, blocks: saved.builds.find(({ id }) => id === currentBuildId)!.blocks };
@@ -144,13 +165,41 @@ export const useGameStore = create<GameState>()((set, get) => ({
   lastEdit: null,
   lastTurnable: null,
   emptyPoolNudges: 0,
+  guideMiss: null,
+  guideDone: null,
 
   setMode: (mode) => set({ mode }),
 
   // Picking a block means the child wants to build with it.
-  selectBlock: (selectedBlock) => set({ selectedBlock, mode: 'build' }),
+  selectBlock: (selectedBlock) => set({ selectedBlock, mode: 'build', guideMiss: null }),
 
   placeBlock: (at, facing = 0) => {
+    const guide = guideOf(get());
+    if (guide) {
+      const { blocks, builds, currentBuildId, inventory, selectedBlock, settings, emptyPoolNudges } = get();
+      const key = toKey(at);
+      const ghost = openGhosts(ghostsOf(guide, blocks))[key];
+      if (!ghost) return false;
+      if (typeOf(ghost) !== selectedBlock) {
+        set({ guideMiss: { type: typeOf(ghost) } });
+        return false;
+      }
+      if (!settings.creativeMode && inventory <= 0) {
+        set({ emptyPoolNudges: emptyPoolNudges + 1 });
+        return false;
+      }
+      const next = { ...blocks, [key]: ghost };
+      const paid = { blocks: next, inventory: settings.creativeMode ? inventory : inventory - 1, lastEdit: { isRemoval: false }, guideMiss: null };
+      if (Object.keys(ghostsOf(guide, next)).length > 0) {
+        set(paid);
+        return true;
+      }
+      // Finished, so from now on it is a build like any other.
+      const free = builds.map(({ guide: old, ...build }) => (build.id === currentBuildId || !old ? build : { ...build, guide: old }));
+      set({ ...paid, builds: free, guideDone: { guide } });
+      set({ selectedBlock: usableBlock(get()) });
+      return true;
+    }
     const { lastTurnable, inventory, selectedBlock, emptyPoolNudges, settings } = get();
     const { blocks, isInside, save } = areaOf(get());
     const key = toKey(at);
@@ -201,7 +250,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     const { inventory, settings, lastTurnable } = get();
     const { blocks, isInside, save } = areaOf(get());
     const { blocks: now, homes } = herd.living(blocks);
-    if (!now[toKey(at)]) return false;
+    if (!now[toKey(at)] || (get().isTown && !isInside({ ...at, y: Math.max(0, at.y) }))) return false;
     const key = homes.get(toKey(at)) ?? toKey(at);
     const { [key]: _removed, ...rest } = blocks;
     const dropped = dropOnto(rest, fromKey(key), isInside);
@@ -231,11 +280,11 @@ export const useGameStore = create<GameState>()((set, get) => ({
   },
 
   updateSettings: (changes) => {
-    const { settings: before, ownedPacks, selectedBlock } = get();
+    const { settings: before } = get();
     const settings = { ...before, ...changes };
     // Turning off unlimited blocks takes away packs that were never bought.
-    const canKeep = availableBlocks(ownedPacks, settings.creativeMode).includes(selectedBlock);
-    set({ settings, selectedBlock: canKeep ? selectedBlock : STARTER_BLOCKS[0]! });
+    set({ settings });
+    set({ selectedBlock: usableBlock(get()) });
   },
 
   clearWorld: () => {
@@ -270,13 +319,27 @@ export const useGameStore = create<GameState>()((set, get) => ({
         lastTurnable: null,
       });
     }
+    set({ selectedBlock: usableBlock(get()) });
   },
+
+  startGuide: (guide) => {
+    const hasRoom = get().builds.length < MAX_BUILDS || currentBuilds(get()).some(isEmpty);
+    if (!hasRoom) return;
+    get().startNewBuild();
+    const { builds, currentBuildId } = get();
+    set({ builds: builds.map((build) => (build.id === currentBuildId ? { ...build, guide } : build)), mode: 'build', guideMiss: null });
+    set({ selectedBlock: usableBlock(get()) });
+  },
+
+  missGuide: () => set({ guideMiss: { type: null } }),
 
   openBuild: (id) => {
     get().settleAnimals();
     const builds = currentBuilds(get());
     const build = builds.find((item) => item.id === id);
-    if (build) set({ builds, currentBuildId: id, blocks: build.blocks, isTown: false, lastTurnable: null });
+    if (!build) return;
+    set({ builds, currentBuildId: id, blocks: build.blocks, isTown: false, lastTurnable: null, guideMiss: null });
+    set({ selectedBlock: usableBlock(get()) });
   },
 
   deleteBuild: (id) => {
@@ -297,6 +360,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
       inventory: inventory + refund,
       lastTurnable: null,
     });
+    set({ selectedBlock: usableBlock(get()) });
   },
 
   settleAnimals: () => {
@@ -315,6 +379,7 @@ export const useGameStore = create<GameState>()((set, get) => ({
     get().settleAnimals();
     const builds = currentBuilds(get());
     set({ builds, town: arrangeTown(get().town, builds, get().currentBuildId), isTown: true, lastTurnable: null });
+    set({ selectedBlock: usableBlock(get()) });
   },
 
   addPlate: () => {

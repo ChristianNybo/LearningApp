@@ -188,6 +188,22 @@ export const daDK = {
   /** Said when an animal is tapped. */
   animalName: (name: string) => `${name}!`,
 
+  guide: {
+    title: 'Byg en model',
+    short: 'Model',
+    spoken: 'Hvad vil du bygge?',
+    start: 'Vælg en klods, og tryk på de gennemsigtige klodser.',
+    where: 'Tryk på de gennemsigtige klodser.',
+    miss: (name: string) => `Her passer en anden klods. ${name}!`,
+    names: { tree: 'Træ', robot: 'Robot', rocket: 'Raket', boat: 'Båd', house: 'Hus', castle: 'Slot' },
+    /** Used in `done`. */
+    built: { tree: 'et træ', robot: 'en robot', rocket: 'en raket', boat: 'en båd', house: 'et hus', castle: 'et slot' },
+    done: (name: string) => `Hurra! Du har bygget ${name}!`,
+    cheer: 'Færdig!',
+    offer: (name: string, count: number) => `${name}, ${count} klodser`,
+    left: (name: string, count: number) => `${name}, ${count} mangler`,
+  },
+
   hunger: {
     title: 'Et sultent dyr',
     give: 'Giv mad',
