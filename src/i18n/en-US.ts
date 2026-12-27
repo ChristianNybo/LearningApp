@@ -282,7 +282,6 @@ export const enUS: Strings = {
   },
 
   egg: {
-    laid: (type) => `${HUNGRY[type][0]} has laid an egg!`,
     hatched: 'The egg has hatched!',
     help: (name) => `${name}. Help it hatch`,
   },

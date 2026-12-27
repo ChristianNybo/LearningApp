@@ -283,6 +283,11 @@ body {
   animation: hop 0.5s ease-in-out 3;
 }
 
+/* Eggs are there to be discovered, so nothing calls for attention. */
+.egg-bubble {
+  animation: none;
+}
+
 .hunger-bubble::after {
   content: '';
   position: absolute;

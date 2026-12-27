@@ -280,7 +280,6 @@ export const deDE: Strings = {
   },
 
   egg: {
-    laid: (type) => `${HUNGRY[type][0]} hat ein Ei gelegt!`,
     hatched: 'Ein Baby ist geschlüpft!',
     help: (name) => `${name}. Hilf ihm beim Schlüpfen`,
   },

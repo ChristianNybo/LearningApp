@@ -1,4 +1,3 @@
-import type { DinosaurType } from '../blocks/dinosaurs';
 import type { AnimalType } from '../blocks/food';
 import type { LocaleCode, Word } from '../types';
 
@@ -269,7 +268,6 @@ export const daDK = {
   },
 
   egg: {
-    laid: (type: DinosaurType) => `${HUNGRY[type][0]} har lagt et æg!`,
     hatched: 'Ægget er klækket!',
     help: (name: string) => `${name}. Hjælp det med at klække`,
   },

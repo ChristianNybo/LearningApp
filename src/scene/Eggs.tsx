@@ -29,7 +29,7 @@ function Bubble({ egg }: { egg: Egg }) {
           // The camera must not take the tap for the start of a drag.
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => useEggStore.getState().open(egg)}
-          className="hunger-bubble pointer-events-auto grid size-12 cursor-pointer place-items-center rounded-2xl bg-white  shadow-md select-none"
+          className="hunger-bubble egg-bubble pointer-events-auto grid size-12 cursor-pointer place-items-center rounded-2xl bg-white  shadow-md select-none"
         >
           <img src={blockIcon(DINOSAURS[egg.type].egg)} alt="" className="size-11" />
         </button>
@@ -60,12 +60,12 @@ export function Eggs() {
       const here = new Set(typesIn(getWorld().blocks).filter(isDinosaur));
       const withEgg = new Set(currentBuilds(useGameStore.getState()).flatMap((build) => typesIn(build.blocks)).flatMap((type) => layerOf(type) ?? []));
       const child = useViewStore.getState().isWalkMode ? camera.position : null;
-      // One at a time, so that every egg is noticed. Without room for it, the dinosaur tries again soon.
+      // One at a time, and without a word, so that the eggs are there to be discovered. Without room for it, the dinosaur tries again soon.
       const now = performance.now();
       const type = nest.due(here, withEgg, now).find((kind) => useGameStore.getState().layEgg(kind, child));
       if (!type) return;
       nest.laid(now);
-      useEggStore.getState().announce(type);
+      useEggStore.getState().restart(type);
     }, CHECK_MS);
     return () => window.clearInterval(timer);
   }, [camera]);

@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
 import { getStrings } from '../i18n';
-import { useEggStore } from '../state/eggs';
 import { useGameStore } from '../state/gameStore';
 import { useViewStore } from '../state/viewStore';
 import { sfx, unlockSfx } from './sfx';
@@ -45,19 +44,12 @@ export function useGameAudio() {
       const strings = getStrings();
       void speech.speak(strings.animalName(strings.blocks[now.greeted.type]), strings.locale);
     });
-    const unsubscribeEggs = useEggStore.subscribe((now, before) => {
-      if (!now.laid || now.laid === before.laid) return;
-      const { egg, locale } = getStrings();
-      sfx.lay();
-      void speech.speak(egg.laid(now.laid.type), locale);
-    });
     return () => {
       window.removeEventListener('click', unlockSpeech, { capture: true });
       window.removeEventListener('pointerup', unlockSfx);
       document.removeEventListener('visibilitychange', onHide);
       unsubscribe();
       unsubscribeView();
-      unsubscribeEggs();
     };
   }, []);
 }

@@ -64,12 +64,6 @@ export const sfx = {
       { from: 260, to: 180, length: 0.07, volume: 0.1, type: 'triangle' },
       { from: 300, to: 200, at: 0.09, length: 0.07, volume: 0.1, type: 'triangle' },
     ]),
-  /** An egg that rolls into the grass. */
-  lay: () =>
-    play([
-      { from: 520, to: 260, length: 0.14, type: 'triangle' },
-      { from: 700, to: 900, at: 0.18, length: 0.12 },
-    ]),
   /** Soft and low. Never a buzzer. */
   retry: () => play([{ from: 330, to: 294, length: 0.22, volume: 0.1 }]),
   celebrate: () =>

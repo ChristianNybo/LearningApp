@@ -135,12 +135,12 @@ test('five different spelling questions, and a new egg starts from the first', (
       expect(round.every(({ kind }) => (settings.spelling.kinds as readonly string[]).includes(kind))).toBe(true);
     }
   }
-  const { solve, announce } = useEggStore.getState();
-  announce('trex');
+  const { solve, restart } = useEggStore.getState();
+  restart('trex');
   solve('trex');
   solve('trex');
   expect(useEggStore.getState().solved.trex).toBe(2);
-  announce('trex');
+  restart('trex');
   expect(useEggStore.getState().solved.trex).toBe(0);
 });
 

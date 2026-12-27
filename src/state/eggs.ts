@@ -4,7 +4,7 @@ import { DINOSAUR_TYPES, type DinosaurType } from '../blocks/dinosaurs';
 /** Time from when a dinosaur is there without an egg until it lays one. Different each time. */
 export const MIN_LAY_MS = 60_000;
 export const MAX_LAY_MS = 120_000;
-/** Shortest time between two eggs, so that each one is noticed and heard. */
+/** Shortest time between two eggs, so that they do not all turn up at once. */
 export const LAY_GAP_MS = 15_000;
 /** Spelling questions to answer before an egg hatches. */
 export const EGG_QUESTIONS = 5;
@@ -19,23 +19,20 @@ interface EggState {
   hatching: Egg | null;
   /** Questions answered so far. There is only one egg of each kind, so closing them half way loses nothing. */
   solved: Partial<Record<DinosaurType, number>>;
-  /** The last egg that was laid. A new object each time. */
-  laid: { type: DinosaurType } | null;
   open: (egg: Egg) => void;
   close: () => void;
   solve: (type: DinosaurType) => void;
   /** A new egg starts from the first question. */
-  announce: (type: DinosaurType) => void;
+  restart: (type: DinosaurType) => void;
 }
 
 export const useEggStore = create<EggState>()((set, get) => ({
   hatching: null,
   solved: {},
-  laid: null,
   open: (hatching) => set({ hatching }),
   close: () => set({ hatching: null }),
   solve: (type) => set({ solved: { ...get().solved, [type]: (get().solved[type] ?? 0) + 1 } }),
-  announce: (type) => set({ laid: { type }, solved: { ...get().solved, [type]: 0 } }),
+  restart: (type) => set({ solved: { ...get().solved, [type]: 0 } }),
 }));
 
 /** Keeps the time for each kind of dinosaur. */
