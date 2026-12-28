@@ -149,3 +149,27 @@ test('random building all over the town loses nothing', () => {
   expect(game().builds.length).toBeGreaterThanOrEqual(4);
   expect(parseSave(serializeGame())!.builds).toEqual(currentBuilds(game()));
 }, 20_000);
+
+test('any number of empty plates can be added where the child wants them, and removed again', () => {
+  start([{ id: 1, blocks: { '3,0,3': 'wood' } }]);
+  for (const plot of [5, 1, 9]) game().addPlate(plot);
+  game().addPlate();
+  expect(game().builds).toHaveLength(5);
+  expect([5, 1, 9].map((plot) => game().town[plot])).toEqual([2, 3, 4]);
+  // Not on top of a plate.
+  game().addPlate(5);
+  expect(game().builds).toHaveLength(5);
+  const builds = currentBuilds(game());
+  const { town } = game();
+  applySave(parseSave(serializeGame())!);
+  expect(currentBuilds(game())).toEqual(builds);
+  expect(game().town).toEqual(town);
+  expect(game().placeBlock({ x: 20, y: 0, z: 20 })).toBe(true);
+  expect(game().builds.find(({ id }) => id === 2)!.blocks).toEqual({ '4,0,4': 'brick' });
+  const { inventory } = game();
+  game().deleteBuild(3);
+  expect(game().town[1]).toBeNull();
+  expect(game().inventory).toBe(inventory);
+  for (let i = 0; i < 40; i++) game().addPlate();
+  expect(game().builds).toHaveLength(MAX_BUILDS);
+});

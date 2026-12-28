@@ -3,7 +3,7 @@ import { buildPicture } from '../blocks/buildPicture';
 import { GUIDES, sizeOf } from '../blocks/guides';
 import { useStrings } from '../i18n';
 import { speech } from '../services/speech';
-import { currentBuilds, MAX_BUILDS, useGameStore } from '../state/gameStore';
+import { canAddPlate, currentBuilds, isEmpty, MAX_BUILDS, useGameStore } from '../state/gameStore';
 import { useViewStore } from '../state/viewStore';
 import { MoveIcon, PlusIcon, TownIcon } from './icons';
 import { Panel } from './Panel';
@@ -15,9 +15,7 @@ export function BuildsPanel({ onClose, onMove, onModels }: { onClose: () => void
   const requestHome = useViewStore((view) => view.requestHome);
   const builds = currentBuilds(state);
   const { isTown } = state;
-  const isEmpty = ({ blocks, guide }: (typeof builds)[number]) => !guide && Object.keys(blocks).length === 0;
-  // One empty plate at a time is enough, also in the town.
-  const canStart = builds.length < MAX_BUILDS && !(isTown && builds.some((build) => isEmpty(build) && state.town.includes(build.id)));
+  const canStart = isTown ? canAddPlate(builds, state.town) : builds.length < MAX_BUILDS;
 
   useEffect(() => {
     void speech.speak(strings.builds.spoken, strings.locale);
@@ -42,7 +40,7 @@ export function BuildsPanel({ onClose, onMove, onModels }: { onClose: () => void
           {strings.town.move}
         </button>
       )}
-      {!isTown && !builds.every(isEmpty) && (
+      {!isTown && (builds.length > 1 || !builds.every(isEmpty)) && (
         <button
           type="button"
           onClick={() => go(state.enterTown)}
@@ -57,7 +55,7 @@ export function BuildsPanel({ onClose, onMove, onModels }: { onClose: () => void
           <button
             type="button"
             aria-label={strings.builds.new}
-            onClick={() => go(isTown ? state.addPlate : state.startNewBuild)}
+            onClick={() => go(() => (isTown ? state.addPlate() : state.startNewBuild()))}
             className="grid aspect-4/3 place-items-center rounded-2xl border-4 border-dashed border-amber-400 bg-amber-50 text-amber-700 active:scale-95"
           >
             <span className="flex flex-col items-center gap-1 text-lg font-extrabold [&_svg]:size-10">

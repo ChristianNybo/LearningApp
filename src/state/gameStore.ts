@@ -77,8 +77,8 @@ interface GameState {
   settleAnimals: () => void;
   /** Shows all builds together, each on its own plot. */
   enterTown: () => void;
-  /** Adds an empty plate to the town. */
-  addPlate: () => void;
+  /** Adds an empty plate to the town, on a free plot of choice or on the next one. */
+  addPlate: (plot?: number) => void;
   /** Lets two plots change places. Either can be empty. */
   swapPlots: (a: number, b: number) => void;
 }
@@ -102,7 +102,7 @@ export const valueOf = (blocks: BlockMap) => Object.values(blocks).filter((block
 
 const nextId = (builds: Build[]) => Math.max(0, ...builds.map(({ id }) => id)) + 1;
 
-const isEmpty = ({ blocks, guide }: Build) => !guide && Object.keys(blocks).length === 0;
+export const isEmpty = ({ blocks, guide }: Build) => !guide && Object.keys(blocks).length === 0;
 
 /** The model on the open plate. In the town, nothing is built on models. */
 export const guideOf = ({ builds, currentBuildId, isTown }: Pick<GameState, 'builds' | 'currentBuildId' | 'isTown'>) =>
@@ -118,6 +118,10 @@ export function usableBlock(state: GameState): BlockType {
 
 /** An empty build without a plot, which can be used before starting another. */
 const spareBuild = (builds: Build[], town: Town) => builds.find((build) => isEmpty(build) && !town.includes(build.id));
+
+/** Whether there is room for another empty plate in the town. */
+export const canAddPlate = (builds: Build[], town: Town) =>
+  nextFreePlot(town) !== null && (builds.length < MAX_BUILDS || spareBuild(builds, town) !== undefined);
 
 /** Finds or adds an empty build, and returns its id. */
 function startBuild(builds: Build[], town: Town) {
@@ -411,11 +415,11 @@ export const useGameStore = create<GameState>()((set, get) => ({
     set({ selectedBlock: usableBlock(get()) });
   },
 
-  addPlate: () => {
+  addPlate: (wanted) => {
     const { town } = get();
     const builds = [...currentBuilds(get())];
-    const plot = nextFreePlot(town);
-    if (plot === null || (builds.length >= MAX_BUILDS && !spareBuild(builds, town))) return;
+    const plot = wanted ?? nextFreePlot(town);
+    if (plot === null || (town[plot] ?? null) !== null || !canAddPlate(builds, town)) return;
     const id = startBuild(builds, town);
     set({ builds, town: town.map((other, i) => (i === plot ? id : other)) });
   },

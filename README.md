@@ -103,7 +103,7 @@ npm run build:single  # the whole game as one file: dist-single/index.html
 
 **Min by**
 - [ ] *Min by* in the picture menu shows them all side by side, from above and in walking mode.
-- [ ] The whole town can be built on, from above and in walking mode, also across the edges between plates. Building on an empty plot starts a new plate there.
+- [ ] The whole town can be built on, from above and in walking mode, also across the edges between plates. Building on an empty plot starts a new plate there. In *Flyt huse*, tapping a plus adds an empty plate on that plot, as many as wanted, and an empty plate that is chosen can be removed.
 - [ ] From far above, a tap first flies closer to that spot. Two fingers move the view, and the house button shows the whole town again.
 - [ ] *+* in the picture menu adds a plate to the town. A tap on a picture still opens one plate alone.
 - [ ] Closing the game in the town opens it there again.
